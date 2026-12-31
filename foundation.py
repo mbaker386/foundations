@@ -35,7 +35,7 @@ from collections import defaultdict, deque
 from fractions import Fraction
 from typing import Dict, Hashable, Iterable, List, Optional, Sequence, Set, Tuple, Union, Protocol
 
-__version__ = "2026.12.31.3"
+__version__ = "2026.12.31.4"
 
 import heapq
 import math
@@ -6846,38 +6846,38 @@ class FlatsLattice:
         if self.num_flats() > 64:
             return f"<div><b>Lattice of flats</b> of <tt>{self.matroid.name or self.matroid}</tt>: " \
                    f"{self.num_flats()} flats (too many to draw; see .by_rank / .covers)</div>"
-        # layered layout with one barycenter pass
-        W = 780
-        levels = self.by_rank
-        pos: Dict[Flat, Tuple[float, float]] = {}
-        H = 70 * len(levels)
-        for k, level in enumerate(levels):
-            y = H - 45 - 70 * k
-            for i, F in enumerate(level):
-                pos[F] = ((i + 1) * W / (len(level) + 1), y)
-        for _ in range(2):  # barycenter passes (up then re-space)
-            for k in range(1, len(levels)):
-                scored = []
-                for F in levels[k]:
-                    below = [pos[F1][0] for (F1, F2) in self.covers if F2 == F]
-                    scored.append((sum(below) / len(below) if below else 0.0, str(sorted(F, key=str)), F))
-                scored.sort()
-                levels[k] = [F for _s, _t, F in scored]
-                for i, F in enumerate(levels[k]):
-                    pos[F] = ((i + 1) * W / (len(levels[k]) + 1), pos[F][1])
         def lbl(F):
-            if not F:
-                return "&empty;"
-            return "{" + ",".join(str(e) for e in sorted(F, key=str)) + "}"
+            return "{" + ",".join(str(e) for e in sorted(F, key=_natural_key)) + "}" if F else "&empty;"
+
+        # Layered layout: each level is spread over the width of the picture,
+        # which is chosen so that the labels do not touch.
+        levels = [list(level) for level in self.by_rank]
+        W = max(220, *(len(level) * (max(map(len, map(lbl, level))) * 6.7 + 16) for level in levels))
+        H = 64 * len(levels) - 34
+        pos: Dict[Flat, Tuple[float, float]] = {}
+
+        def place(k: int) -> None:
+            for i, F in enumerate(levels[k]):
+                pos[F] = ((2 * i + 1) * W / (2 * len(levels[k])), H - 12 - 64 * k)
+        for k in range(len(levels)):
+            place(k)
+        for _ in range(2):          # order each level by the mean position of the flats below
+            for k in range(1, len(levels)):
+                below: Dict[Flat, List[float]] = {F: [] for F in levels[k]}
+                for F1, F2 in self.covers:
+                    if F2 in below:
+                        below[F2].append(pos[F1][0])
+                levels[k].sort(key=lambda F: sum(below[F]) / max(len(below[F]), 1))
+                place(k)
         edges = "".join(
-            f"<line x1='{pos[a][0]:.0f}' y1='{pos[a][1]-10:.0f}' x2='{pos[b][0]:.0f}' y2='{pos[b][1]+12:.0f}' "
+            f"<line x1='{pos[a][0]:.0f}' y1='{pos[a][1]-13:.0f}' x2='{pos[b][0]:.0f}' y2='{pos[b][1]+6:.0f}' "
             f"stroke='#999' stroke-width='1'/>" for a, b in self.covers)
         nodes = "".join(
             f"<text x='{x:.0f}' y='{y:.0f}' text-anchor='middle' font-size='11' fill='currentColor' font-family='monospace'>{lbl(F)}</text>"
             for F, (x, y) in pos.items())
-        return (f"<div><b>Lattice of flats</b> of <tt>{self.matroid.name or self.matroid}</tt> "
+        return (f"<div style='overflow-x:auto'><b>Lattice of flats</b> of <tt>{self.matroid.name or self.matroid}</tt> "
                 f"({self.num_flats()} flats)<br>"
-                f"<svg width='{W}' height='{H}' viewBox='0 0 {W} {H}'>{edges}{nodes}</svg></div>")
+                f"<svg width='{W:.0f}' height='{H}' viewBox='0 0 {W:.0f} {H}'>{edges}{nodes}</svg></div>")
 
 
 def lattice_of_flats(M: Matroid) -> FlatsLattice:

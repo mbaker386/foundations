@@ -161,6 +161,29 @@ class Printing(unittest.TestCase):
                                          multiplicative_relations=mult)
                 self.assertTrue(fd.are_isomorphic(P, Q))
 
+    def test_lattice_of_flats(self):
+        """In the picture, the labels in each row do not overlap or leave the
+        picture, and drawing it changes nothing."""
+        for M in (fd.uniform_matroid(2, 4), fd.fano_matroid(), fd.wheel(4), fd.elliptic_matroid(11),
+                  fd.uniform_matroid(0, 2), fd.uniform_matroid(1, 1), fd.betsy_ross_matroid()):
+            L = fd.lattice_of_flats(M)
+            before = [list(level) for level in L.by_rank]
+            picture = L._repr_html_()
+            self.assertEqual(before, L.by_rank)
+            if L.num_flats() > 64:
+                continue
+            width = int(re.search(r"<svg width='(\d+)'", picture).group(1))
+            rows = {}
+            for x, y, label in re.findall(r"<text x='(\d+)' y='(\d+)'.*?>(.*?)</text>", picture):
+                half = 3.3 * len(label.replace("&empty;", "0"))
+                rows.setdefault(y, []).append((int(x) - half, int(x) + half))
+            self.assertEqual(sum(map(len, rows.values())), L.num_flats())
+            for row in rows.values():
+                row.sort()
+                self.assertGreaterEqual(row[0][0], 0)
+                self.assertLessEqual(row[-1][1], width)
+                self.assertTrue(all(a[1] < b[0] for a, b in zip(row, row[1:])))
+
     def test_displays(self):
         for M in SMALL:
             for X in (M, fd.foundation(M), fd.canonical_foundation(M), fd.as_pasture(M)):
@@ -861,13 +884,36 @@ class Documentation(unittest.TestCase):
             with open(env["build"](tmp), encoding="utf-8") as f:
                 page = f.read()
             self.assertTrue(os.path.exists(os.path.join(tmp, "foundation.py")))
-        for text in ("{2: 0, 3: 0, 4: 2, 5: 0, 7: 14, 8: 18, 9: 30}", "D \u2297 D", "[6, 7; 0, 2]_{4, 5}", "{2: 15}"):
+        for text in ("2 0\n3 1\n4 2\n5 3\n7 5\n8 6\n9 7", "D \u2297 D", "[6, 7; 0, 2]_{4, 5}", "{2: 15}"):
             self.assertIn(text, page)
         self.assertEqual(page.count("</script>"), 3)
         cube = env["CUBE"]
         planes = {frozenset(S) for S in combinations(cube, 4)
                   if sp.Matrix([[1, *cube[v]] for v in S]).det() == 0}
         self.assertEqual(planes, set(map(frozenset, fd.nonbases(fd.oxley_R8()))))
+        points = env["FANO"]
+        lines = {frozenset(S) for S in combinations(points, 3)
+                 if sp.Matrix([[1, *points[v]] for v in S]).det() == 0}
+        self.assertEqual(lines, set(map(frozenset, env["FANO_LINES"])))
+        self.assertEqual(lines, set(map(frozenset, fd.nonbases(fd.nonfano_matroid()))))
+        self.assertEqual(lines | {frozenset({4, 5, 6})}, set(map(frozenset, fd.nonbases(fd.fano_matroid()))))
+
+    def test_macaulay2_table(self):
+        """The Python side of the table in the last section of the tutorial."""
+        table = read("FOUNDATION_TUTORIAL.md").split("## 14. Coming from Macaulay2")[1]
+        rows = re.findall(r"^\| `.*` \| (.*) \|$", table, re.M)
+        M, N = fd.uniform_matroid(2, 4), fd.uniform_matroid(2, 4)
+        g = fd.minor_hom(fd.uniform_matroid(2, 5), delete={5})
+        env = {"fd": fd, "M": M, "N": N, "P": fd.as_pasture(M), "Q": fd.as_pasture(N), "E": [1, 2, 3],
+               "B": [{1, 2}, {1, 3}], "C": [{2, 3}], "X": [{2, 3}], "f": fd.morphisms(g.target, 5)[0], "g": g}
+        self.assertGreater(len(rows), 25)
+        for row in rows:
+            for code in re.findall(r"`(.*?)`", row):
+                with self.subTest(code=code):
+                    if code == "fd.fiber_coproduct(f, g)":          # needs a common source
+                        self.assertTrue(fd.fiber_coproduct(env["f"], env["f"]))
+                    else:
+                        self.assertIsNotNone(eval(code, env))
 
     def test_notebooks(self):
         for name in ("content/intro.ipynb", "notebooks/foundations_colab.ipynb"):

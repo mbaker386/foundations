@@ -22,6 +22,7 @@ h2 { font-size: 1.35rem; line-height: 1.3; margin: 3.25rem 0 .5rem; }
 p { margin: .75rem 0; }
 a { color: var(--product); text-underline-offset: .15em; }
 code, pre, textarea { font: .875rem/1.55 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+.nb { white-space: nowrap; }
 figure { margin: 1rem 0; }
 figure svg { width: 17rem; max-width: 100%; height: auto; display: block; font-family: inherit; }
 .cell { margin: 1.1rem 0 1.4rem; border: 1px solid var(--rule); }
@@ -46,21 +47,22 @@ textarea:focus-visible { outline-offset: -2px; }
 <body>
 <main>
 <h1>Foundations of matroids: a&nbsp;quick&nbsp;tour</h1>
-<p>The foundation of a matroid \(M\) is an algebraic object, given by generators and relations, that
-controls the representations of \(M\) over all fields at once, and its orientations too. This page
-shows what a computer can do with it.</p>
+<p>The foundation of a matroid is an algebraic object, given by generators and relations, that controls the
+representations of the matroid over all fields at once, and its orientations too. The theory is developed in two papers
+called <i>Foundations of matroids</i>: <a href="@PART1@">Part 1</a>, by Matthew Baker and Oliver Lorscheid, and
+<a href="@PART2@">Part 2</a>, by the same authors and Tianyi Zhang. This page shows what a computer can do with it.</p>
+<p>You only need to know what a matroid is. If you don&rsquo;t, there is an introduction in
+<a href="https://mattbaker.blog/2015/07/04/a-celebration-of-independence/">this blog post</a>.</p>
 <p>The results are already here, so you can just read on. You can also change the code in any box and
 press <b>Run</b>. Python then runs in your browser; there is nothing to install. The first run takes a
-few seconds longer, because Python has to load. Each box starts
-with the package imported as <code>fd</code>. Use the <a href="@SITE@lab/index.html?path=intro.ipynb">notebook</a>
-if you want to carry variables from one example to the next.</p>
+few seconds longer, because Python has to load. In the code, <code>fd</code> is the package. The boxes are
+independent of each other.</p>
 @BODY@
 <section class="next">
 <h2>If you want more</h2>
-<p>The <a href="@SITE@lab/index.html?path=intro.ipynb">notebook</a> has more examples and room for your own,
-also in your browser. The <a href="@REPO@/blob/main/FOUNDATION_TUTORIAL.md">tutorial</a> explains everything the
-package can do. To install it on your computer, see the
-<a href="@REPO@#readme">project page</a>.</p>
+<p>The <a href="@REPO@/blob/main/FOUNDATION_TUTORIAL.md">tutorial</a> explains everything the package can do. In the
+<a href="@SITE@lab/index.html?path=intro.ipynb">notebook</a> you can do longer computations of your own, also in your
+browser. To install the package on your computer, see the <a href="@REPO@#readme">project page</a>.</p>
 </section>
 </main>
 <script type="module">

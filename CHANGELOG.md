@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.31.4
+
+- The quick tour begins with simpler examples.
+- The tutorial has two new examples and a table for people who know the
+  Macaulay2 package.
+- Pictures of lattices of flats are as wide as they need to be, so that labels do
+  not overlap.
+
 ## 2026.12.31.3
 
 - Certificates of nonrepresentability now list the elements that span each
