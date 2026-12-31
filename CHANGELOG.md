@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.31.5
+
+- The notebooks for the browser and for Colab are now blank, apart from a cell that
+  loads the package and short instructions for beginners. The examples that used to
+  be there are covered by the quick tour and the tutorial.
+- The quick tour, the tutorial and the README link to the blank notebook.
+
 ## 2026.12.31.4
 
 - The quick tour begins with simpler examples.

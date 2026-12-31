@@ -6,6 +6,10 @@ representations, in the sense of Baker and Lorscheid.
 **[Take the quick tour](https://mbaker386.github.io/foundations/tour/)**: a single page with examples that
 you can change and run in your browser. No installation, no account.
 
+**[Open a blank notebook](https://mbaker386.github.io/foundations/notebooks/index.html?path=blank/matroids.ipynb)**
+to try your own examples, also in your browser. It begins with short instructions for people who
+have never used a notebook.
+
 ```python
 >>> import foundation as fd
 >>> print(fd.foundation(fd.nonfano_matroid()))
@@ -49,13 +53,12 @@ All computations are exact. In a notebook the results are typeset.
 ## How to run it
 
 **In the browser.** Open the
-[notebook](https://mbaker386.github.io/foundations/lab/index.html?path=intro.ipynb)
-and press Shift+Enter in each cell. Python runs inside the page; the first cell
-takes a few seconds. If that cell fails on your very first visit, reload the
-page once.
+[blank notebook](https://mbaker386.github.io/foundations/notebooks/index.html?path=blank/matroids.ipynb)
+and follow the instructions there. Python runs inside the page. Loading the
+package takes a few seconds.
 
 **In Google Colab.** Open the
-[Colab notebook](https://colab.research.google.com/github/mbaker386/foundations/blob/main/notebooks/foundations_colab.ipynb).
+[blank Colab notebook](https://colab.research.google.com/github/mbaker386/foundations/blob/main/notebooks/foundations_colab.ipynb).
 Its first cell fetches the current version. You need a Google account.
 
 **On your computer.** You need Python 3.10 or later.

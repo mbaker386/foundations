@@ -916,13 +916,30 @@ class Documentation(unittest.TestCase):
                         self.assertIsNotNone(eval(code, env))
 
     def test_notebooks(self):
-        for name in ("content/intro.ipynb", "notebooks/foundations_colab.ipynb"):
-            nb = json.loads(read(name))
-            env = {"fd": fd}
-            code = ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
-            for src in code[1:]:                      # the first cell downloads the package
-                with self.subTest(notebook=name, cell=src[:200]):
-                    exec(src, env)
+        """The notebooks are blank, except for a cell that loads the package and instructions that work."""
+        installs = {"content/blank/matroids.ipynb": "%pip install -q matroid-foundations",
+                    "notebooks/foundations_colab.ipynb":
+                        "%pip install -q https://github.com/mbaker386/foundations/archive/refs/heads/main.zip"}
+        for name, install in installs.items():
+            with self.subTest(notebook=name):
+                cells = [(c["cell_type"], "".join(c["source"])) for c in json.loads(read(name))["cells"]]
+                self.assertEqual([kind for kind, _ in cells], ["markdown", "code", "markdown", "code"])
+                self.assertEqual(cells[1][1].splitlines(),
+                                 [install, "import foundation as fd", 'print("Ready, version", fd.__version__)'])
+                self.assertEqual(cells[3][1], "")
+                example = re.search(r"^    (fd\..*)$", cells[2][1], re.M).group(1)
+                self.assertIn("<", eval(example, {"fd": fd})._repr_html_())
+
+    def test_notebook_is_part_of_the_site(self):
+        """Links lead to a notebook that exists, and the website offers the package to it."""
+        for name in ("README.md", "FOUNDATION_TUTORIAL.md", "content/intro.ipynb", "tour/make_tour.py"):
+            paths = re.findall(r"index\.html\?path=([\w/.]+\.ipynb)", read(name))
+            self.assertTrue(paths, name)
+            for path in paths:
+                self.assertTrue(os.path.exists(os.path.join(ROOT, "content", path)), f"{name}: {path}")
+        self.assertIn("pip wheel . --no-deps -w pypi", read(".github/workflows/deploy.yml"),
+                      "In .github/workflows/deploy.yml, the line that copies foundation.py must end with "
+                      "&& pip wheel . --no-deps -w pypi")
 
 
 if __name__ == "__main__":

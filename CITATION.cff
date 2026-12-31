@@ -6,7 +6,7 @@ authors:
   - given-names: Matthew
     family-names: Baker
     affiliation: "Georgia Institute of Technology"
-version: "2026.12.31.4"
+version: "2026.12.31.5"
 date-released: "2026-12-31"
 license: MIT
 url: "https://github.com/mbaker386/foundations"

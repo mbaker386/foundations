@@ -35,7 +35,7 @@ from collections import defaultdict, deque
 from fractions import Fraction
 from typing import Dict, Hashable, Iterable, List, Optional, Sequence, Set, Tuple, Union, Protocol
 
-__version__ = "2026.12.31.4"
+__version__ = "2026.12.31.5"
 
 import heapq
 import math

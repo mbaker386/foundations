@@ -20,6 +20,7 @@ sys.path.insert(0, ROOT)
 PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.1/full/"      # the version that the notebook site uses
 MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"
 SITE = "https://mbaker386.github.io/foundations/"
+BLANK = SITE + "notebooks/index.html?path=blank/matroids.ipynb"      # the blank notebook
 REPO = "https://github.com/mbaker386/foundations"
 PART1 = "https://arxiv.org/abs/2008.00014"
 PART2 = "https://arxiv.org/abs/2310.19952"
@@ -261,7 +262,7 @@ def build(folder: str) -> str:
         body.append("</section>")
     with open(os.path.join(HERE, "template.html"), encoding="utf-8") as f:
         page = f.read()
-    for key, value in {"@BODY@": "\n".join(body), "@MATHJAX@": MATHJAX, "@SITE@": SITE, "@REPO@": REPO,
+    for key, value in {"@BODY@": "\n".join(body), "@MATHJAX@": MATHJAX, "@BLANK@": BLANK, "@REPO@": REPO,
                        "@PART1@": PART1, "@PART2@": PART2,
                        "@PYODIDE@": json.dumps(PYODIDE), "@RUN_CELL@": json.dumps(RUN_CELL).replace("</", "<\\/")}.items():
         page = page.replace(key, value)

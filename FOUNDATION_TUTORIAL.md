@@ -35,11 +35,27 @@ On a first visit, try the [non-Fano matroid](#1-getting-started) and the
 ## 1. Getting started
 
 The [quick tour](https://mbaker386.github.io/foundations/tour/) lets you
-run and change examples immediately. For the rest of this tutorial, open the
-[browser notebook](https://mbaker386.github.io/foundations/lab/index.html?path=intro.ipynb)
-or the [Colab notebook](https://colab.research.google.com/github/mbaker386/foundations/blob/main/notebooks/foundations_colab.ipynb)
-and run the first cell. It loads the package as `fd`. If you have
-[installed it locally](https://github.com/mbaker386/foundations#how-to-run-it),
+run and change examples immediately. To try the examples of this tutorial, and
+your own, open a **[blank notebook](https://mbaker386.github.io/foundations/notebooks/index.html?path=blank/matroids.ipynb)**.
+It runs in your browser, with nothing to install and no account. If you prefer
+Google Colab, there is a [blank Colab notebook](https://colab.research.google.com/github/mbaker386/foundations/blob/main/notebooks/foundations_colab.ipynb)
+too.
+
+If you have never used a notebook, this is all you need to know:
+
+1. Click in the first gray box (a "cell"), hold down Shift and press Enter. This
+   runs the cell, which loads the package as `fd`. Wait until a version number
+   appears.
+2. Click in the empty cell at the bottom, type or paste an example, and press
+   Shift+Enter again. The result appears below the cell.
+3. If there is no empty cell for your next command, make one with the **+** button
+   at the top (**+ Code** in Colab).
+
+Later cells can use what earlier ones have defined. The examples within a section
+of this tutorial build on each other, so run them in order. The text after `#` is a
+comment, which Python ignores. Here it usually shows the result to expect.
+
+If you have [installed the package locally](https://github.com/mbaker386/foundations#how-to-run-it),
 start with the following line.
 
 ```python
@@ -58,8 +74,8 @@ of a matroid M is a pasture characterized by a universal property. For every
 pasture P, the representations of M over P, up to rescaling, are in bijection
 with the morphisms F(M) → P. So the foundation knows over which fields M is
 representable, how many inequivalent representations there are, whether M is
-orientable, and more. The theory is developed in the papers *Foundations of
-matroids*, [Part 1](https://arxiv.org/abs/2008.00014) by Baker and Lorscheid, and
+orientable, and more. The theory is developed in a number of places,
+including the papers *Foundations of matroids*, [Part 1](https://arxiv.org/abs/2008.00014) by Baker and Lorscheid, and
 [Part 2](https://arxiv.org/abs/2310.19952) by Baker, Lorscheid and Zhang.
 
 Here is the non-Fano matroid:
@@ -738,8 +754,11 @@ Matroids, pastures and foundations can be saved, if the elements of the matroid
 are integers, strings, or tuples of these. Files saved by the first version of
 this package (July 2026) can still be read. Its coordinates were different from
 the ones used now, but morphisms from `record.pasture` lead to the right
-representations in either case. In the browser version,
-files appear in the panel on the left, from which they can be downloaded.
+representations in either case. If you use the notebook in your browser, you find
+the files in the panel on the left of
+[this page](https://mbaker386.github.io/foundations/lab/index.html?path=blank/matroids.ipynb),
+which shows the same notebook in a larger interface. Right-click on a file to
+download it.
 `fd.display_demo_html([...], "results.html")` writes typeset objects to a web
 page.
 
@@ -766,9 +785,9 @@ python3 tests/run_all.py
 ```
 
 **An old version keeps being used.** Look at `fd.__version__`. In a notebook,
-restart the kernel after replacing `foundation.py`. In the browser version, a
-copy of `foundation.py` that you have edited or opened may be stored in your
-browser; delete it in the file panel and reload the page.
+restart the kernel after installing a new version. If there is a file
+`foundation.py` in the same folder as your notebook, Python uses it instead of
+the installed package.
 
 **A name has changed.** Older names such as `matroid_from_gfq_matrix`,
 `Pasture.from_foundation` and `find_morphisms` still work. See
