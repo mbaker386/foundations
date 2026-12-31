@@ -925,7 +925,8 @@ class Documentation(unittest.TestCase):
                 cells = [(c["cell_type"], "".join(c["source"])) for c in json.loads(read(name))["cells"]]
                 self.assertEqual([kind for kind, _ in cells], ["markdown", "code", "markdown", "code"])
                 self.assertEqual(cells[1][1].splitlines(),
-                                 [install, "import foundation as fd", 'print("Ready, version", fd.__version__)'])
+                                 ['print("Loading the software, please wait ...")', install,
+                                  "import foundation as fd", 'print("Ready. This is version", fd.__version__)'])
                 self.assertEqual(cells[3][1], "")
                 example = re.search(r"^    (fd\..*)$", cells[2][1], re.M).group(1)
                 self.assertIn("<", eval(example, {"fd": fd})._repr_html_())

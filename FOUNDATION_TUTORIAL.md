@@ -44,8 +44,9 @@ too.
 If you have never used a notebook, this is all you need to know:
 
 1. Click in the first gray box (a "cell"), hold down Shift and press Enter. This
-   runs the cell, which loads the package as `fd`. Wait until a version number
-   appears.
+   runs the cell, which loads the package as `fd`. Wait until the word "Ready"
+   appears below it. This can take up to a minute on your first visit. A star
+   `[*]` at the left of a cell means that the computer is still working.
 2. Click in the empty cell at the bottom, type or paste an example, and press
    Shift+Enter again. The result appears below the cell.
 3. If there is no empty cell for your next command, make one with the **+** button
