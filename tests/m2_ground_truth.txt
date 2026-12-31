@@ -1,0 +1,566 @@
+GT U24 foundation_time 1
+GT U24 unitgroup 2 free 2
+GT U24 epsilon_trivial false
+GT U24 hexagons 1
+GT U24 hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 1}
+GT U24 presmatrix 3 1 2 0 0
+GT U24 epsvec 1 0 0
+GT U24 hexpair 0 0 1 0 1 0
+GT U24 mor_GF2 0
+GT U24 mor_GF3 1
+GT U24 mor_GF4 2
+GT U24 mor_GF5 3
+GT U24 mor_GF7 5
+GT U24 mor_GF8 6
+GT U24 mor_S 3
+GT U24 mor_K 1
+GT U24 mor_D 3
+GT U24 mor_H 2
+GT U24 mor_U 6
+GT U25 foundation_time 0
+GT U25 unitgroup 2 free 5
+GT U25 epsilon_trivial false
+GT U25 hexagons 5
+GT U25 hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 5}
+GT U25 presmatrix 6 1 2 0 0 0 0 0
+GT U25 epsvec 1 0 0 0 0 0
+GT U25 hexpair 0 0 0 0 -1 1 0 0 1 0 -1 0
+GT U25 hexpair 0 -1 0 0 -1 1 0 -1 1 1 -1 0
+GT U25 hexpair 0 -1 0 0 0 1 0 -1 0 1 0 0
+GT U25 hexpair 0 0 0 0 1 0 0 0 0 1 0 0
+GT U25 hexpair 0 0 1 0 0 0 0 1 0 0 0 0
+GT U25 mor_GF2 0
+GT U25 mor_GF3 0
+GT U25 mor_GF4 2
+GT U25 mor_GF5 6
+GT U25 mor_GF7 20
+GT U25 mor_GF8 30
+GT U25 mor_S 12
+GT U25 mor_K 1
+GT U25 mor_D 0
+GT U25 mor_H 0
+GT U25 mor_U 0
+GT U26 foundation_time 0
+GT U26 unitgroup 2 free 9
+GT U26 epsilon_trivial false
+GT U26 hexagons 15
+GT U26 hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 15}
+GT U26 presmatrix 10 1 2 0 0 0 0 0 0 0 0 0
+GT U26 epsvec 1 0 0 0 0 0 0 0 0 0
+GT U26 hexpair 0 0 1 0 -1 0 0 0 -1 1 0 0 0 0 -1 1 0 1 -1 0
+GT U26 hexpair 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 1 0 0 -1 0
+GT U26 hexpair 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 1 0 0 -1 0 0
+GT U26 hexpair 0 0 0 0 0 0 0 -1 1 0 0 0 1 0 0 0 0 -1 0 0
+GT U26 hexpair 0 0 0 0 -1 1 0 0 0 0 0 0 1 0 -1 0 0 0 0 0
+GT U26 hexpair 0 1 0 -1 0 0 0 0 -1 1 0 0 0 -1 0 1 1 0 -1 0
+GT U26 hexpair 0 0 0 -1 0 0 0 -1 0 1 0 0 0 -1 1 0 1 -1 0 0
+GT U26 hexpair 0 -1 0 0 0 0 0 -1 1 0 0 -1 1 0 0 0 1 -1 0 0
+GT U26 hexpair 0 -1 0 0 -1 1 0 0 0 0 0 -1 1 1 -1 0 0 0 0 0
+GT U26 hexpair 0 0 0 -1 0 0 0 0 0 1 0 0 0 -1 0 0 1 0 0 0
+GT U26 hexpair 0 -1 0 0 0 0 0 0 1 0 0 -1 0 0 0 0 1 0 0 0
+GT U26 hexpair 0 -1 0 0 0 1 0 0 0 0 0 -1 0 1 0 0 0 0 0 0
+GT U26 hexpair 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0
+GT U26 hexpair 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+GT U26 hexpair 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+GT U26 mor_GF2 0
+GT U26 mor_GF3 0
+GT U26 mor_GF4 0
+GT U26 mor_GF5 6
+GT U26 mor_GF7 60
+GT U26 mor_GF8 120
+GT U26 mor_S 60
+GT U26 mor_K 1
+GT U26 mor_D 0
+GT U26 mor_H 0
+GT U26 mor_U 0
+GT U36 foundation_time 0
+GT U36 unitgroup 2 free 14
+GT U36 epsilon_trivial false
+GT U36 hexagons 30
+GT U36 hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 30}
+GT U36 presmatrix 15 1 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U36 epsvec 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 -1 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 -1 1 0 0 0 1 -1 0 0 0 0 0 0
+GT U36 hexpair 0 -1 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 -1 0 1 0 0 1 0 -1 0 0 0 0 0 0
+GT U36 hexpair 0 -1 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 -1 1 0 0 0 1 -1 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 0
+GT U36 hexpair 0 -1 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 -1 0 0 1 0 1 0 0 -1 0 0 0 0 0
+GT U36 hexpair 0 -1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 1 0 0 0 0 -1 0 0 0 0
+GT U36 hexpair 0 0 -1 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 -1 0 0 1 0 1 0 0 -1 0 0 0 0
+GT U36 hexpair 0 0 -1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 -1 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 -1 1 0 0 0 1 -1 0 0 0 0
+GT U36 hexpair 0 0 0 -1 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 -1 0 1 0 0 1 0 -1 0 0 0 0
+GT U36 hexpair 0 0 0 -1 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 -1 1 0 0 0 1 -1 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 -1 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 -1 1 0 0 0 0 0 0 1 -1 0
+GT U36 hexpair 0 0 1 -1 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 -1 0 1 0 0 0 0 0 1 0 -1 0
+GT U36 hexpair 0 1 0 -1 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 -1 1 0 0 0 0 0 0 1 -1 0 0
+GT U36 hexpair 0 1 -1 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 -1 0 0 0 0 0 0 0 0 1 -1 0 0
+GT U36 hexpair 0 1 -1 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 -1 1 -1 0 0 0 0 0 0 0 0 0 0
+GT U36 hexpair 0 0 0 0 0 0 0 0 0 -1 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 -1 1 0 1 -1 0
+GT U36 hexpair 0 0 0 0 0 0 0 1 -1 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 -1 0 1 1 0 -1 0
+GT U36 hexpair 0 0 0 0 0 0 1 0 -1 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 -1 1 0 1 -1 0 0
+GT U36 hexpair 0 0 0 0 0 0 1 -1 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 -1 0 0 0 1 -1 0 0
+GT U36 hexpair 0 0 0 0 0 0 1 -1 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 -1 1 -1 0 0 0 0 0
+GT U36 mor_GF2 0
+GT U36 mor_GF3 0
+GT U36 mor_GF4 2
+GT U36 mor_GF5 6
+GT U36 mor_GF7 140
+GT U36 mor_GF8 390
+GT U36 mor_S 372
+GT U36 mor_K 1
+GT U36 mor_D 0
+GT U36 mor_H 0
+GT U36 mor_U 0
+GT fano foundation_time 1
+GT fano unitgroup  free 0
+GT fano epsilon_trivial true
+GT fano hexagons 0
+GT fano hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 0}
+GT fano presmatrix 0 0
+GT fano epsvec
+GT fano mor_GF2 1
+GT fano mor_GF3 0
+GT fano mor_GF4 1
+GT fano mor_GF5 0
+GT fano mor_GF7 0
+GT fano mor_GF8 1
+GT fano mor_S 0
+GT fano mor_K 1
+GT fano mor_D 0
+GT fano mor_H 0
+GT fano mor_U 0
+GT nonfano foundation_time 1
+GT nonfano unitgroup 2 free 1
+GT nonfano epsilon_trivial false
+GT nonfano hexagons 1
+GT nonfano hextypes new HashTable from {H => 0, D => 1, F3 => 0, U => 0}
+GT nonfano presmatrix 2 1 2 0
+GT nonfano epsvec 1 0
+GT nonfano hexpair 0 1 1 0
+GT nonfano mor_GF2 0
+GT nonfano mor_GF3 1
+GT nonfano mor_GF4 0
+GT nonfano mor_GF5 1
+GT nonfano mor_GF7 1
+GT nonfano mor_GF8 0
+GT nonfano mor_S 1
+GT nonfano mor_K 1
+GT nonfano mor_D 1
+GT nonfano mor_H 0
+GT nonfano mor_U 0
+GT pappus foundation_time 3
+GT pappus unitgroup 2 free 7
+GT pappus epsilon_trivial false
+GT pappus hexagons 11
+GT pappus hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 11}
+GT pappus presmatrix 8 1 2 0 0 0 0 0 0 0
+GT pappus epsvec 1 0 0 0 0 0 0 0
+GT pappus hexpair 0 0 0 0 -1 2 1 1 0 0 0 1 0 0 0 0
+GT pappus hexpair 0 0 0 0 0 0 1 0 0 0 0 0 0 1 1 0
+GT pappus hexpair 0 0 0 -1 1 -1 0 0 0 0 0 -1 0 1 1 0
+GT pappus hexpair 0 0 0 -1 1 -1 -1 0 0 0 0 -1 -1 3 1 1
+GT pappus hexpair 0 0 0 0 1 -1 -1 0 0 0 0 0 -1 2 0 1
+GT pappus hexpair 1 0 -1 0 -1 1 0 1 0 0 -1 0 1 -1 -1 0
+GT pappus hexpair 0 0 0 0 -1 1 2 0 0 0 1 0 -1 2 2 0
+GT pappus hexpair 0 0 -1 0 0 0 0 0 1 0 -1 0 -1 1 -1 1
+GT pappus hexpair 1 1 0 0 0 1 1 0 0 0 0 0 1 0 0 0
+GT pappus hexpair 1 1 0 0 1 -1 1 -1 1 0 0 0 2 -3 0 -1
+GT pappus hexpair 1 1 0 0 1 -2 0 -1 1 0 0 0 1 -3 0 -1
+GT pappus mor_GF2 0
+GT pappus mor_GF3 0
+GT pappus mor_GF4 2
+GT pappus mor_GF5 0
+GT pappus mor_GF7 14
+GT pappus mor_GF8 18
+GT pappus mor_S 18
+GT pappus mor_K 1
+GT pappus mor_D 0
+GT pappus mor_H 0
+GT pappus mor_U 0
+GT nonpappus foundation_time 2
+GT nonpappus unitgroup 2 free 8
+GT nonpappus epsilon_trivial false
+GT nonpappus hexagons 23
+GT nonpappus hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 23}
+GT nonpappus presmatrix 9 1 2 0 0 0 0 0 0 0 0
+GT nonpappus epsvec 1 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 0 0 0 -1 2 1 1 0 0 0 0 1 0 0 0 0 0
+GT nonpappus hexpair 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 1 0 0
+GT nonpappus hexpair 0 0 0 -1 1 -1 0 0 0 0 0 0 -1 0 1 1 0 0
+GT nonpappus hexpair 0 0 0 -1 1 -1 -1 0 0 0 0 0 -1 -1 3 1 1 0
+GT nonpappus hexpair 0 0 0 0 1 -1 -1 0 0 0 0 0 0 -1 2 0 1 0
+GT nonpappus hexpair 1 0 -1 0 -1 1 0 1 0 0 0 -1 0 1 -1 -1 0 0
+GT nonpappus hexpair 0 0 0 0 -1 1 2 0 0 0 0 1 0 -1 2 2 0 0
+GT nonpappus hexpair 0 0 -1 0 0 0 0 0 0 1 0 -1 0 -1 1 -1 1 0
+GT nonpappus hexpair 1 1 0 0 0 1 1 0 0 0 0 0 0 1 0 0 0 0
+GT nonpappus hexpair 1 1 0 0 1 -1 1 -1 0 1 0 0 0 2 -3 0 -1 0
+GT nonpappus hexpair 1 1 0 0 1 -2 0 -1 0 1 0 0 0 1 -3 0 -1 0
+GT nonpappus hexpair 1 0 0 0 -1 3 2 0 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 1 0 0 0 -1 2 1 0 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 0 0 0 -1 2 2 0 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 1 0 0 0 1 2 -1 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 0 0 0 0 0 2 -1 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 0 0 0 1 -1 1 -1 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 0 0 0 0 1 2 -1 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 0 0 0 0 0 1 -1 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 0 1 0 0 1 2 -1 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 0 0 0 1 -1 0 -1 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 0 0 0 1 0 1 -1 1 0 0 0 0 0 0 0 0 0
+GT nonpappus hexpair 0 0 0 1 0 0 1 -1 1 0 0 0 0 0 0 0 0 0
+GT nonpappus mor_GF2 0
+GT nonpappus mor_GF3 0
+GT nonpappus mor_GF4 0
+GT nonpappus mor_GF5 0
+GT nonpappus mor_GF7 0
+GT nonpappus mor_GF8 0
+GT nonpappus mor_S 36
+GT nonpappus mor_K 1
+GT nonpappus mor_D 0
+GT nonpappus mor_H 0
+GT nonpappus mor_U 0
+GT vamos foundation_time 2
+GT vamos unitgroup 2 free 20
+GT vamos epsilon_trivial false
+GT vamos hexagons 76
+GT vamos hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 76}
+GT vamos presmatrix 21 1 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos epsvec 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 -1 0 0 0 1 0 0 1 0 0 0 -1 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 -1 -1 1 1 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 -1 0 1 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 -1 0 1 0 0 0
+GT vamos hexpair 1 0 0 1 0 0 0 -1 0 0 0 0 0 0 0 0 1 -1 -1 0 1 1 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 1 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 1 0 0 0 -1 0 1 -1 -1 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 1 -1 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 -1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0
+GT vamos hexpair 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 -1 0 1 0 0 0
+GT vamos hexpair 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 1 -1 -1 0 1 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 -1 -1 0 1 1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 1 -1 0 0 0
+GT vamos hexpair 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 -1 0 1 -1 -1 1 1 0 0 0 0 0 -1 0 1 0 0 0 0 1 0 -1 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 1 0 -1 1 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 1 -1 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 -1 1 1 1 -1 0 0 0 1 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 1 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 2 1 -1 0 1 -1 0 0 0 0 0 0 0 0 0 0 1 0 1 0 -1 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 1 1 0 1 -1 0 0 0 1 0 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 -1 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 -1 0 0 0 1 0 0 1 0 0 0 -1 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 -1 -1 1 1 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 -1 0 1 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 -1 0 1 0 0 0
+GT vamos hexpair 1 0 1 0 0 0 -1 0 0 0 0 0 0 0 0 0 1 -1 -1 0 1 1 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 1 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 1 0 0 0 -1 0 0 1 -1 -1 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 1 -1 0 0 0
+GT vamos hexpair 0 -1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 -1 0 0 1 0 0 0 1 0 0 -1 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 -1 1 1 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 0 -1 0 1 0 0 0
+GT vamos hexpair 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 -1 0 1 0 0 0
+GT vamos hexpair 1 1 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 1 -1 -1 0 1 1 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 1 0 0 -1 0 0 0 0 1 -1 -1 0 1 1 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 1 -1 0 0 0
+GT vamos hexpair 1 0 0 0 -1 0 0 0 0 0 0 0 0 -1 0 0 1 -1 -1 1 1 0 0 0 0 -1 0 1 0 0 0 0 1 0 -1 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 1 0 -1 1 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 0 1 0 -1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 1 -1 -1 1 0
+GT vamos hexpair 1 -1 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 -1 1 1 1 -1 0 -1 1 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 1 -1 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 1 -1 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 -1 0 0 0 0 -1 0 2 1 -1 0 1 -1 0 0 0 0 0 0 0 0 -1 1 0 1 0 -1 0 0 0 0 0 0 0
+GT vamos hexpair 0 -1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 1 1 0 1 -1 0 -1 1 0 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 -1 0 0 0 0 0 0 0 -1 0 1 -1 -1 0 2 0 0 0 0 0 0 -1 1 0 0 0 0 0 1 -1 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 1 0 -1 0 1 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 1 -1 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0
+GT vamos hexpair 1 0 -1 0 0 0 0 0 0 0 -1 0 0 0 0 0 -1 1 1 0 0 0 0 -1 1 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 -1 2 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 1 -1 0 0 0 0 0 0
+GT vamos hexpair 0 0 -1 0 0 0 0 -1 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 -1 1 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 -1 0 0 0 0 0 0 0 -1 0 0 0 1 -1 -1 0 2 0 0 0 0 -1 1 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 1 0 -1 0 1 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 1 -1 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 1 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 -1 0 0 0 -1 0 0 2 1 -1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 -1 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 -1 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 -1 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 -2 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 -1 -2 2 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 0 0 1 0 -1 -2 2 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 -1 -2 2 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 -2 2 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 -1 0 0 -1 2 2 -2 -2 1 1 0 0 0 0 0 0 0 0 0 0 0 -1 1 1 -1 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 -2 1 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 -2 1 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 -2 1 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 -2 1 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 -1 0 0 -1 0 0 0 0 0 0 0 0 2 0 -2 1 1 0 0 0 0 -1 1 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 -1 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 -1 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 -1 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 -1 0 -1 0 0 0 0 2 0 0 0 1 -1 0 0 0 0 0 0 0 0 -1 1 -1 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 -1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 1 -1 0 -1 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos hexpair 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT vamos mor_GF2 0
+GT vamos mor_GF3 0
+GT vamos mor_GF4 0
+GT vamos mor_GF5 0
+GT vamos mor_GF7 0
+GT vamos mor_GF8 0
+GT vamos mor_S 2688
+GT vamos mor_K 1
+GT vamos mor_D 0
+GT vamos mor_H 0
+GT vamos mor_U 0
+GT T8 foundation_time 0
+GT T8 unitgroup 2 free 0
+GT T8 epsilon_trivial false
+GT T8 hexagons 1
+GT T8 hextypes new HashTable from {H => 0, D => 0, F3 => 1, U => 0}
+GT T8 presmatrix 1 1 2
+GT T8 epsvec 1
+GT T8 hexpair 1 1
+GT T8 mor_GF2 0
+GT T8 mor_GF3 1
+GT T8 mor_GF4 0
+GT T8 mor_GF5 0
+GT T8 mor_GF7 0
+GT T8 mor_GF8 0
+GT T8 mor_S 0
+GT T8 mor_K 1
+GT T8 mor_D 0
+GT T8 mor_H 0
+GT T8 mor_U 0
+GT AG23 foundation_time 0
+GT AG23 unitgroup 6 free 0
+GT AG23 epsilon_trivial false
+GT AG23 hexagons 1
+GT AG23 hextypes new HashTable from {H => 1, D => 0, F3 => 0, U => 0}
+GT AG23 presmatrix 1 1 6
+GT AG23 epsvec 3
+GT AG23 hexpair 1 -1
+GT AG23 mor_GF2 0
+GT AG23 mor_GF3 1
+GT AG23 mor_GF4 2
+GT AG23 mor_GF5 0
+GT AG23 mor_GF7 2
+GT AG23 mor_GF8 0
+GT AG23 mor_S 0
+GT AG23 mor_K 1
+GT AG23 mor_D 0
+GT AG23 mor_H 2
+GT AG23 mor_U 0
+GT T11 foundation_time 2
+GT T11 unitgroup 2 free 4
+GT T11 epsilon_trivial false
+GT T11 hexagons 10
+GT T11 hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 10}
+GT T11 presmatrix 5 1 2 0 0 0 0
+GT T11 epsvec 1 0 0 0 0
+GT T11 hexpair 0 1 1 -1 0 0 1 2 0 -1
+GT T11 hexpair 0 0 0 -1 1 0 1 0 0 0
+GT T11 hexpair 0 1 1 0 -1 1 1 1 1 -1
+GT T11 hexpair 0 1 -1 0 0 1 0 -1 1 0
+GT T11 hexpair 1 0 -1 0 1 0 0 -2 0 1
+GT T11 hexpair 0 0 2 1 -2 1 0 0 2 -1
+GT T11 hexpair 0 1 1 1 -2 1 0 -1 2 -1
+GT T11 hexpair 0 -1 1 1 -1 1 0 1 2 -1
+GT T11 hexpair 1 1 1 0 0 0 2 0 -1 0
+GT T11 hexpair 0 2 2 -1 -1 0 1 2 -1 0
+GT T11 mor_GF2 0
+GT T11 mor_GF3 0
+GT T11 mor_GF4 0
+GT T11 mor_GF5 0
+GT T11 mor_GF7 5
+GT T11 mor_GF8 0
+GT T11 mor_S 5
+GT T11 mor_K 1
+GT T11 mor_D 0
+GT T11 mor_H 0
+GT T11 mor_U 0
+GT betsyRoss foundation_time 2
+GT betsyRoss unitgroup 2 free 1
+GT betsyRoss epsilon_trivial false
+GT betsyRoss hexagons 1
+GT betsyRoss hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 1}
+GT betsyRoss presmatrix 2 1 2 0
+GT betsyRoss epsvec 1 0
+GT betsyRoss hexpair 0 1 1 -1
+GT betsyRoss mor_GF2 0
+GT betsyRoss mor_GF3 0
+GT betsyRoss mor_GF4 2
+GT betsyRoss mor_GF5 1
+GT betsyRoss mor_GF7 0
+GT betsyRoss mor_GF8 0
+GT betsyRoss mor_S 2
+GT betsyRoss mor_K 1
+GT betsyRoss mor_D 0
+GT betsyRoss mor_H 0
+GT betsyRoss mor_U 0
+GT T13 foundation_time 6
+GT T13 unitgroup 2 free 5
+GT T13 epsilon_trivial false
+GT T13 hexagons 21
+GT T13 hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 21}
+GT T13 presmatrix 6 1 2 0 0 0 0 0
+GT T13 epsvec 1 0 0 0 0 0
+GT T13 hexpair 0 -2 -2 0 1 1 1 -2 -1 -1 1 1
+GT T13 hexpair 0 -2 -2 -1 1 1 1 -1 -2 -1 1 1
+GT T13 hexpair 0 0 0 1 0 0 0 0 0 0 1 0
+GT T13 hexpair 1 0 -1 0 1 0 0 1 -1 0 0 0
+GT T13 hexpair 0 1 -1 1 0 0 1 2 1 1 0 -1
+GT T13 hexpair 0 -1 -1 0 1 0 1 -3 -2 -2 2 1
+GT T13 hexpair 0 -1 -1 0 0 1 0 -3 -3 -2 2 2
+GT T13 hexpair 1 -2 -3 -1 2 1 0 -1 -1 -1 1 0
+GT T13 hexpair 0 1 1 1 0 -1 1 -1 -2 -1 2 1
+GT T13 hexpair 0 0 -2 0 1 1 0 2 0 1 -1 0
+GT T13 hexpair 0 3 1 2 -1 -1 0 2 0 1 0 0
+GT T13 hexpair 1 -2 -3 -1 1 2 0 -3 -3 -2 1 2
+GT T13 hexpair 0 0 -2 0 0 1 1 0 -1 0 0 1
+GT T13 hexpair 1 -2 -3 -2 2 1 0 0 0 0 1 -1
+GT T13 hexpair 0 4 2 2 -1 -2 1 0 -3 0 2 1
+GT T13 hexpair 0 -3 -5 -2 2 3 0 -2 -2 -1 0 2
+GT T13 hexpair 1 -3 -4 -1 2 2 0 -5 -3 -3 2 2
+GT T13 hexpair 0 3 1 1 -1 -1 1 0 -2 -1 2 1
+GT T13 hexpair 0 2 0 0 -1 0 0 0 -1 -1 1 1
+GT T13 hexpair 0 -1 -1 -2 0 1 1 0 0 -1 0 1
+GT T13 hexpair 0 -1 1 -2 0 0 0 2 3 0 -1 -1
+GT T13 mor_GF2 0
+GT T13 mor_GF3 0
+GT T13 mor_GF4 0
+GT T13 mor_GF5 0
+GT T13 mor_GF7 2
+GT T13 mor_GF8 3
+GT T13 mor_S 6
+GT T13 mor_K 1
+GT T13 mor_D 0
+GT T13 mor_H 0
+GT T13 mor_U 0
+GT U37 foundation_time 0
+GT U37 unitgroup 2 free 28
+GT U37 epsilon_trivial false
+GT U37 hexagons 105
+GT U37 hextypes new HashTable from {H => 0, D => 0, F3 => 0, U => 105}
+GT U37 presmatrix 29 1 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 epsvec 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 1 0 0 0 -1 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 -1 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 1 0 -1 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 -1 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 -1 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 -1 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 -1 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 -1 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 1 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 -1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 -1 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 -1 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 1 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 -1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 1 0 0 0 -1 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 1 0 0 0 0 -1 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 -1 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 -1 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 1 0 -1 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 -1 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 -1 0 0 0 0 0 0 -1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 -1 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 1 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 1 -1 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 1 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 1 0 -1 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 -1 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 1 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 1 0 0 -1 0 0 0 0 0
+GT U37 hexpair 0 0 1 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 1 0 -1 0 0 0 0 0 0
+GT U37 hexpair 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 -1 0 0 0 0 0 0
+GT U37 hexpair 0 0 1 -1 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0
+GT U37 hexpair 0 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0
+GT U37 hexpair 0 1 0 -1 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0
+GT U37 hexpair 0 1 -1 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 1 -1 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 1 -1 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 1 0 -1 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 -1 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 1 0 0 -1 0
+GT U37 hexpair 0 0 0 0 0 0 0 1 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 1 0 -1 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 -1 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 1 -1 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 1 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 1 0 -1 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 1 -1 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 1 -1 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 -1 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 1 -1 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 1 0 -1 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 1 -1 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 1 -1 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 1 -1 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 -1 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1 1 0 0 -1 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 -1 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 1 0 -1 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 1 0 -1 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 1 0 -1 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 -1 0 0 0 0 -1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 1 -1 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 -1 0 0 0 0 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 1 -1 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 -1 0 0 0 -1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 0 1 -1 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 1 -1 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 0 0 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1 -1 0 0 0 0 0 0 0
+GT U37 hexpair 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 -1 0 -1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1 -1 0 0 0 0 0 0 0 0 0 0
+GT U37 mor_GF2 0
+GT U37 mor_GF3 0
+GT U37 mor_GF4 0
+GT U37 mor_GF5 0
+GT U37 mor_GF7 120
+GT U37 mor_GF8 1200

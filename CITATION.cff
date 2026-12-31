@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software in your work, please cite it as follows."
+type: software
+title: "foundations: a Python package for foundations of matroids and pastures"
+authors:
+  - given-names: Matthew
+    family-names: Baker
+    affiliation: "Georgia Institute of Technology"
+version: "2026.12.31.2"
+date-released: "2026-12-31"
+license: MIT
+url: "https://github.com/mbaker386/foundations"
+repository-code: "https://github.com/mbaker386/foundations"

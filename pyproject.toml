@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "matroid-foundations"
+description = "Foundations of matroids, pastures, and matroid representations"
+readme = "README.md"
+authors = [{ name = "Matthew Baker" }]
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["sympy>=1.12"]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/mbaker386/foundations"
+Tutorial = "https://github.com/mbaker386/foundations/blob/main/FOUNDATION_TUTORIAL.md"
+
+[tool.setuptools]
+py-modules = ["foundation"]
+
+[tool.setuptools.dynamic]
+version = { attr = "foundation.__version__" }
