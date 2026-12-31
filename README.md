@@ -1,71 +1,104 @@
 # foundations
 
-Compute **foundations of matroids** and everything nearby: pastures and their
-morphisms, hexagons and cross-ratios, representations and orientations,
-tropical Hom fans and reduced Dressians -- following Baker-Lorscheid theory.
-Pure Python, single file, only `sympy` required (`python-flint` optional but
-recommended for large computations). Rich typeset output (MathJax) in
-notebooks, including hexagons drawn as actual hexagons.
+A Python package for **foundations of matroids**, pastures, and matroid
+representations, in the sense of Baker and Lorscheid.
 
-## Use it -- three ways, easiest first
+**[Take the quick tour](https://mbaker386.github.io/foundations/tour/)**: a single page with examples that
+you can change and run in your browser. No installation, no account.
 
-### 1. In your browser (nothing to install)
+```python
+>>> import foundation as fd
+>>> print(fd.foundation(fd.nonfano_matroid()))
+F_1^±(x) / < x + x - 1 >
+>>> print(fd.identify(fd.oxley_R8()))
+Foundation(R8) ≅ D ⊗ D
+>>> len(fd.representations(fd.pappus_matroid(), 8))       # rescaling classes over GF(8)
+18
+>>> print(fd.nonrepresentability_certificate(fd.vamos_matroid()))
+Vamos is not representable over any field.
+Certificate: the cross-ratio [6, 7; 0, 2]_{4, 5} equals 1 in the foundation,
+and 1 + v = 1 holds there for the unit v = x_20. In a field this would force v = 0.
+...
+```
 
-**-> https://mbaker386.github.io/foundations/lab/index.html?path=intro.ipynb**
+The foundation of a matroid M is an algebraic object, given by generators and
+relations, which controls the representations of M over all fields, partial
+fields and hyperfields at the same time. For example, it decides over which
+finite fields M is representable, whether M is orientable, and what the
+Dressian of M looks like.
 
-A full Python notebook running in your browser via WebAssembly. Open the
-link, press Shift+Enter through `intro.ipynb`, and you are computing
-foundations in under a minute. Best for exploration, teaching, and
-small-to-medium computations. (Heavy runs -- e.g. `F(T_31)`, large
-Dressians -- belong in Colab below, which has `python-flint`.)
+## What it can do
 
-### 2. In Google Colab (free cloud compute)
+- Compute the foundation of a matroid, express its generators as cross-ratios,
+  and draw its hexagons.
+- Recognize foundations as tensor products of known pastures, with an explicit
+  isomorphism.
+- Find all representations over a finite field, and all orientations, up to
+  rescaling.
+- Prove that a matroid is not representable over any field, by finding a
+  cross-ratio equal to 1.
+- Compute morphisms, isomorphisms, tensor products, products, universal rings
+  and lifts of pastures.
+- Compute reduced Dressians as polyhedral fans.
+- Construct matroids from bases, circuits, hyperplanes, graphs, gain graphs, or
+  matrices over ℚ and GF(q). The named matroids in the appendix of Oxley's book
+  and the pastures in the appendix of Baker–Lorscheid–Zhang are built in.
 
-**-> [Open the Colab workbench](https://colab.research.google.com/github/mbaker386/foundations/blob/main/notebooks/foundations_colab.ipynb)**
+All computations are exact. In a notebook the results are typeset.
 
-The first cell fetches the current `foundation.py` from this repository, so
-it is always up to date -- nothing to upload, nothing to go stale.
+## How to run it
 
-### 3. Anywhere Python runs
+**In the browser.** Open the
+[notebook](https://mbaker386.github.io/foundations/lab/index.html?path=intro.ipynb)
+and press Shift+Enter in each cell. Python runs inside the page; the first cell
+takes a few seconds. If that cell fails on your very first visit, reload the
+page once.
+
+**In Google Colab.** Open the
+[Colab notebook](https://colab.research.google.com/github/mbaker386/foundations/blob/main/notebooks/foundations_colab.ipynb).
+Its first cell fetches the current version. You need a Google account.
+
+**On your computer.** You need Python 3.10 or later.
 
 ```bash
-wget https://raw.githubusercontent.com/mbaker386/foundations/main/foundation.py
-python3 -c "import foundation as fd; print(fd.__version__)"
+pip install https://github.com/mbaker386/foundations/archive/refs/heads/main.zip
 ```
 
-See **[FOUNDATION_TUTORIAL.md](FOUNDATION_TUTORIAL.md)** for a guided tour
-of the whole API.
+This also installs [sympy](https://www.sympy.org), the only dependency.
+Alternatively, the package is the single file
+[foundation.py](https://raw.githubusercontent.com/mbaker386/foundations/main/foundation.py),
+which you can put next to your own files.
 
-## One-time setup of this repository (for the maintainer)
+## Learning more
 
-1. Upload the contents of the kit to the repo root, **preserving the folder
-   structure** (`content/`, `notebooks/`, `.github/workflows/`). Easiest:
-   unzip locally, then drag the unzipped files and folders into
-   *Add file -> Upload files* on GitHub and commit to `main`.
-2. In the repo: **Settings -> Pages -> Build and deployment -> Source ->
-   "GitHub Actions"**.
-3. Go to the **Actions** tab; if prompted, enable workflows. The
-   "Build and deploy the JupyterLite site" workflow runs on every push to
-   `main`; the first green run publishes the site at
-   `https://mbaker386.github.io/foundations/`.
+The **[tutorial](FOUNDATION_TUTORIAL.md)** covers everything, with examples and
+exercises. In Python, `help(fd.identify)` and so on describe the individual
+functions. Changes between versions are listed in [CHANGELOG.md](CHANGELOG.md).
 
-## Releasing a new version of foundation.py
+## Correctness
 
-Replace `foundation.py` at the repo root (drag-and-drop upload, commit).
-That single commit updates all three tiers automatically: the website
-rebuilds itself via the Action, the Colab notebook fetches the new file on
-its next run, and the raw-URL download always points at the latest version.
-Check `fd.__version__` to confirm what you are running.
+The code is tested automatically before each update of the website. The tests
+compare foundations and morphism counts with the
+[Macaulay2 package](https://arxiv.org/abs/2307.14275) of Chen and Zhang, compare
+two different presentations of the foundation with each other, and compare the
+number of representations of random small matroids with a search through all
+matrices. If you find an error, please open an
+[issue](https://github.com/mbaker386/foundations/issues).
 
-## Layout
+## References
 
-```
-foundation.py                       the package (single source of truth)
-FOUNDATION_TUTORIAL.md              guided tour of the API
-content/intro.ipynb                 starter notebook for the browser site
-notebooks/foundations_colab.ipynb   the Colab workbench
-.github/workflows/deploy.yml        builds & publishes the site on every push
-requirements.txt                    build requirements for the site
-```
+- M. Baker and O. Lorscheid,
+  [Foundations of matroids, Part 1: Matroids without large uniform minors](https://arxiv.org/abs/2008.00014)
+- M. Baker, O. Lorscheid and T. Zhang,
+  [Foundations of matroids, Part 2: Further theory, examples, and computational methods](https://arxiv.org/abs/2310.19952)
+- M. Baker, T. Jin and O. Lorscheid,
+  [A modern perspective on Tutte's homotopy theorem](https://arxiv.org/abs/2601.02582),
+  whose presentation of the foundation is used here
+- M. Baker and O. Lorscheid,
+  [Lift theorems for representations of matroids over pastures](https://arxiv.org/abs/2107.00981)
+- J. Chen and T. Zhang,
+  [Representing matroids via pasture morphisms](https://arxiv.org/abs/2307.14275),
+  whose algorithm for morphisms is used here
 
-License: MIT (see LICENSE; feel free to change it -- it's your project).
+To cite the package, use the button "Cite this repository" on GitHub
+(or [CITATION.cff](CITATION.cff)). The license is MIT.

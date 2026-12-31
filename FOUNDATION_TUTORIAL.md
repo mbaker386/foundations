@@ -1,1003 +1,744 @@
-# foundation.py tutorial
+# Tutorial
 
-This tutorial is a practical guide to the `foundation.py` module.
-It is written for a student who wants to use the package in a notebook,
-especially in Google Colab.
+This tutorial assumes you know what a matroid is. It introduces pastures
+and foundations as you need them.
 
-The module covers four closely related tasks:
+You can paste the Python blocks into a notebook in order. Comments of the
+form `# -> ...` show the value of the expression. The tests run these blocks
+and compare the values with the comments. A notebook displays only the last
+expression in a cell. To see an earlier result, put it in a cell of its own
+or wrap it in `print(...)`.
 
-1. constructing finite **matroids**,
-2. computing their **foundations** and **inner Tutte groups**,
-3. defining and manipulating **pastures**,
-4. computing **morphisms** and testing **isomorphisms** between pastures.
+On a first visit, try the [non-Fano matroid](#1-getting-started) and the
+[cube](#5-recognizing-foundations). To try your own matroid, start with
+[Section 2](#2-constructing-matroids).
 
-For new work, `foundation.py` is the only module you need.
+**Contents**
 
-A word on correctness: the algorithms follow Baker–Jin–Lorscheid (for the
-foundation) and Chen–Zhang, arXiv:2307.14275 (for morphisms), and the module
-is regression-tested against the Macaulay2 `foundations.m2` package: unit
-groups, hexagon data, morphism counts, and pasture isomorphism all agree on a
-15-matroid corpus. You can re-run those tests yourself at any time with
-`python3 test_foundation.py`.
-
----
-
-## 1. Files you should keep together
-
-For ordinary use, keep these files in the same folder:
-
-- `foundation.py`
-- `FOUNDATION_TUTORIAL.md`
-- `README.md`
-- `test_foundation.py` (optional, the regression suite)
+1. [Getting started](#1-getting-started)
+2. [Constructing matroids](#2-constructing-matroids)
+3. [Working with matroids](#3-working-with-matroids)
+4. [The foundation of a matroid](#4-the-foundation-of-a-matroid)
+5. [Recognizing foundations](#5-recognizing-foundations)
+6. [Representations and orientations](#6-representations-and-orientations)
+7. [Pastures and their morphisms](#7-pastures-and-their-morphisms)
+8. [Constructions with pastures](#8-constructions-with-pastures)
+9. [Minors and foundations](#9-minors-and-foundations)
+10. [Reduced Dressians](#10-reduced-dressians)
+11. [Saving results](#11-saving-results)
+12. [Speed, correctness, troubleshooting](#12-speed-correctness-troubleshooting)
+13. [Exercises](#13-exercises)
 
 ---
 
-## 2. Loading `foundation.py` in Google Colab
+## 1. Getting started
 
-There are two easy ways to use the module in Colab.
-
-### Option A. Upload the file from your computer
-
-Run:
-
-```python
-from google.colab import files
-files.upload()
-```
-
-Select `foundation.py` from your computer.
-
-Then import it with:
+The [quick tour](https://mbaker386.github.io/foundations/tour/) lets you
+run and change examples immediately. For the rest of this tutorial, open the
+[browser notebook](https://mbaker386.github.io/foundations/lab/index.html?path=intro.ipynb)
+or the [Colab notebook](https://colab.research.google.com/github/mbaker386/foundations/blob/main/notebooks/foundations_colab.ipynb)
+and run the first cell. It loads the package as `fd`. If you have
+[installed it locally](https://github.com/mbaker386/foundations#how-to-run-it),
+start with the following line.
 
 ```python
 import foundation as fd
 ```
 
-If you edit or re-upload the file in the same Colab session, reload it with:
+A **pasture** has an abelian group of units, an absorbing zero adjoined to it,
+a distinguished unit −1 whose square is 1, and a collection of relations
+a + b + c = 0. These relations are preserved by permuting the terms and
+multiplying all three by a common factor. We require a + b + 0 = 0 exactly
+when b = (−1)a. We write a + b = c for a + b + (−1)c = 0. A morphism
+preserves 0, 1, multiplication and all the specified relations.
 
-```python
-import importlib
-import foundation as fd
-importlib.reload(fd)
-```
+Fields, partial fields and hyperfields are examples. The **foundation** F(M)
+of a matroid M is a pasture characterized by a universal property. For every
+pasture P, the representations of M over P, up to rescaling, are in bijection
+with the morphisms F(M) → P. So the foundation knows over which fields M is
+representable, how many inequivalent representations there are, whether M is
+orientable, and more.
 
-### Option B. Create the file directly inside Colab
-
-If you want to paste the whole module text directly into Colab, run:
-
-```python
-%%writefile foundation.py
-# paste the full contents of foundation.py here
-```
-
-Then import it with:
-
-```python
-import foundation as fd
-```
-
-### Recommended: install python-flint
-
-The module runs on pure sympy, but installing **python-flint** speeds up the
-integer linear algebra dramatically (often 10–100× on larger examples). In
-Colab, run this once per session, *before* importing the module:
-
-```python
-!pip install python-flint -q
-import foundation as fd
-```
-
-### Quick sanity check
-
-```python
-import foundation as fd
-print(fd.uniform_matroid(2, 4))
-print(fd.foundation(fd.uniform_matroid(2, 4)))
-```
-
-If that prints a matroid and the presentation
-`F_1^±(x, y) / < x + y - 1 >`, the module loaded correctly.
-
----
-
-## 3. Loading the module locally
-
-If you are using a local Jupyter notebook or a Python script, put
-`foundation.py` in the same folder as the notebook or script and run:
-
-```python
-import foundation as fd
-```
-
-Optionally `pip install python-flint` in the same environment.
-
----
-
-## 4. Constructing matroids
-
-The main class is `fd.Matroid`.
-Internally it stores a matroid by its bases (as bitmasks, for speed), but you
-should usually build it with one of the class methods below.
-
-### From bases
-
-```python
-M = fd.Matroid.from_bases(
-    ground=[1, 2, 3, 4],
-    bases=[
-        {1, 2}, {1, 3}, {1, 4},
-        {2, 3}, {2, 4}, {3, 4},
-    ],
-    name="U24",
-)
-```
-
-### From nonbases
-
-```python
-M = fd.Matroid.from_nonbases(
-    ground=[1, 2, 3, 4, 5, 6, 7],
-    nonbases=[
-        {1, 4, 5}, {1, 6, 7}, {2, 4, 6},
-        {2, 5, 7}, {3, 4, 7}, {3, 5, 6},
-    ],
-    rank=3,
-    name="F7-",
-)
-```
-
-### From circuits
-
-```python
-M = fd.Matroid.from_circuits(
-    ground=[1, 2, 3, 4],
-    circuits=[
-        {1, 2, 3},
-        {1, 2, 4},
-        {1, 3, 4},
-        {2, 3, 4},
-    ],
-    rank=2,
-    name="U24",
-)
-```
-
-### From hyperplanes
-
-```python
-M = fd.Matroid.from_hyperplanes(
-    ground=[1, 2, 3, 4],
-    hyperplanes=[{1}, {2}, {3}, {4}],
-    name="U24",
-)
-```
-
-Useful methods on a matroid: `M.rank(S)`, `M.closure(S)`, `M.hyperplanes()`,
-`M.corank2_flats()`, and the properties `M.rank_M`, `M.ground`, `M.bases`.
-
----
-
-## 5. Built-in matroid families and examples
-
-### Families
-
-```python
-fd.uniform_matroid(r, n)     # U_{r,n} on {1, ..., n}
-fd.elliptic_matroid(n)       # T_n on Z/n: nonbases = triples summing to 0
-```
-
-### Named examples
-
-The named catalogue uses ground set `{0, ..., n-1}` with **the same labelings
-as Macaulay2's `specificMatroid`**, so results can be compared line by line
-with M2:
-
-```python
-fd.fano_matroid()            # F_7;      foundation F_2
-fd.nonfano_matroid()         # F_7^-;    foundation D (dyadic)
-fd.pappus_matroid()          # Pappus
-fd.nonpappus_matroid()       # non-Pappus (not representable over any field)
-fd.vamos_matroid()           # Vamos (rank 4, not representable, orientable)
-fd.t8_matroid()              # T_8;      foundation F_3
-fd.betsy_ross_matroid()      # Betsy Ross; foundation G (golden ratio)
-fd.ag23_matroid()            # AG(2,3);  foundation H (hexagonal)
-fd.v8plus_matroid()          # V_8^+
-fd.nondesargues_matroid()    # non-Desargues
-fd.r9a_matroid(); fd.r9b_matroid()   # R_9^A, R_9^B (see Chen--Zhang, Sec. 6)
-fd.r10_matroid()             # R_10 (regular; foundation F_1^±)
-```
-
-### Library helper
-
-```python
-L = fd.matroid_library()
-print(sorted(L.keys()))
-
-U37 = L["Uniform"](3, 7)
-T17 = L["Elliptic"](17)
-V   = L["Vamos"]()
-```
-
----
-
-## 6. Computing a foundation
-
-The main user function is
-
-```python
-F = fd.foundation(M)
-```
-
-This returns a **raw foundation presentation**: the incidence-variable
-generators, the (T1) multiplicative relations, and one fundamental pair per
-modular quadruple of hyperplanes. It is fast even for fairly large examples.
-
-You can also construct the matroid inline:
-
-```python
-F = fd.foundation(ground=[1, 2, 3, 4], bases=[{1,2},{1,3},{1,4},{2,3},{2,4},{3,4}])
-```
-
-### Strategies
-
-```python
-F = fd.foundation(M, strategy="auto")        # currently = "incidence"
-F = fd.foundation(M, strategy="incidence")
-```
-
-The implemented backend is the hyperplane-incidence backend of
-Baker–Jin–Lorscheid; the code is structured so that additional backends can
-be registered later.
-
-By default the backend emits a *reduced* set of (T1) relations that provably
-generates the same relation lattice as the full set (verified symbolically
-and by lattice-equality checks in the test suite); this is what makes the
-larger examples fast. If you ever want the full Baker–Jin–Lorscheid
-generating set, pass
-
-```python
-F = fd.foundation(M, t1_mode="full")
-```
-
----
-
-## 7. Small-example workflow
-
-### Example: `U_{2,4}`
-
-```python
-M = fd.uniform_matroid(2, 4)
-F = fd.foundation(M)
-
-print(F)
-print(F.details(limit_generators=10, limit_relations=10, limit_pairs=10))
-```
-
-Small examples print a quotient-style presentation such as
-
-```text
-F_1^±(x, y) / < x + y - 1 >
-```
-
-### Example: non-Fano
+Here is the non-Fano matroid:
 
 ```python
 M = fd.nonfano_matroid()
-print(fd.foundation(M))
+print(fd.foundation(M))      # F_1^±(x) / < x + x - 1 >
+print(fd.identify(M))        # Foundation(F_7^-) ≅ D
 ```
 
-Output:
+Its foundation has one generator x with x + x = 1. A field contains such an x
+exactly when 2 is invertible, so the non-Fano matroid is representable over
+all fields of characteristic different from 2. This foundation is called the
+dyadic partial field D.
 
-```text
-F_1^±(x) / < x + x - 1 >
-```
+### Frequently used functions
 
-(the dyadic partial field D).
+| Call | Result |
+|---|---|
+| `fd.foundation(M)` | the foundation, by generators and relations |
+| `fd.identify(M)` | a description by known factors, with a checked isomorphism when recognized |
+| `fd.is_representable(M, 9)` | is M representable over GF(9)? |
+| `fd.representations(M, 9)` | one matrix for each rescaling class |
+| `fd.is_orientable(M)`, `fd.orientations(M)` | orientability, and one chirotope per reorientation class |
+| `fd.nonrepresentability_certificate(M)` | looks for a cross-ratio obstruction and returns a certificate or `None` |
+| `fd.reduced_dressian(M)` | the fan of valuations of M modulo rescaling |
 
----
-
-## 8. Large-example workflow
-
-For larger examples, use the raw presentation and inspect summaries.
-
-### Example: `T_13`
+In a notebook, make an object the last line of a cell to see it typeset, with
+its table of hexagons:
 
 ```python
-M = fd.elliptic_matroid(13)
-F = fd.foundation(M, strategy="incidence")
-print(F.summary())
-```
-
-This gives a compact summary: number of generators, number of multiplicative
-relations, number of raw fundamental pairs, and the unit group (computed via
-Smith normal form; for T_13 it is `Z/2Z ⊕ Z^5`).
-
-### Useful inspection methods
-
-```python
-print(F.show_generators(limit=20))
-print(F.show_relations(limit=20))
-print(F.show_pairs(limit=20))
-print(F.num_hexagons())        # number of distinct hexagons of F(M)
-```
-
-### How far can you push it?
-
-Expect roughly (single core): Pappus, Vámos, U(3,7) well under a second;
-T_13 ≈ 0.2 s; T_17 ≈ 0.4 s; T_19 ≈ 1 s; T_23 ≈ 2 s; T_29 ≈ 25 s. Foundations
-are nearly as fast without python-flint; flint mainly speeds up the morphism
-search.
-
----
-
-## 9. Canonical quotient-level foundations
-
-For a `(unit group, hexagons)` model of the foundation, pass to the canonical
-quotient-level form:
-
-```python
-CF = fd.canonical_foundation(M)
-print(CF.pretty_presentation())
-print(CF.unit_group.format_group())
-print(CF.num_hexagons())
-```
-
-Or from a raw foundation object:
-
-```python
-CF = F.canonical()
-```
-
-`CF.representative_pairs` contains one fundamental pair per hexagon;
-`CF.fundamental_pairs` is the full hexagon-closed list of ordered pairs.
-
-### Typeset output in notebooks
-
-In Jupyter or Colab, just evaluate the object as the last expression of a
-cell:
-
-```python
-CF = fd.canonical_foundation(fd.uniform_matroid(2, 5))
-CF          # renders the presentation in typeset math, plus a hexagon table
-```
-
-This works for matroids, raw and canonical foundations, pastures, and
-morphisms. A few useful variants:
-
-```python
-CF.latex()                       # paper-ready LaTeX string (no dollar signs)
-P = fd.hexagonal()
-P                                # renders  F_1^±(t) / < t^3 = -1, t + t^{-1} - 1 >
-ms = fd.morphisms(fd.u24(), fd.gf(5))
-ms[0]                            # renders  x ↦ g, y ↦ g^2
-```
-
-`print(obj)` still gives the plain-text form, so scripts are unaffected. To
-preview the rich rendering outside a notebook, write a standalone HTML file
-(it loads MathJax from a CDN, so open it in any browser):
-
-```python
-fd.display_demo_html([CF, fd.hexagonal(), fd.gf(7)], "demo.html")
-```
-
-Long relation lists break automatically over several lines, and the hexagon
-table includes a provenance column showing which modular quadruple of
-hyperplanes each hexagon comes from. The cards are self-typesetting: they
-work both in classic Jupyter and in Google Colab (whose sandboxed outputs
-lack MathJax; the first card in a session loads it, so allow a second or two
-for the very first render). Large foundations render a fast summary
-card instead of the full presentation; call `.canonical()` first if you want
-the typeset presentation for those.
-
-### Where do the variables come from?
-
-The generators of a computed foundation are abstract Smith-normal-form
-coordinates. Three commands connect them back to the geometry of the
-matroid:
-
-```python
-F = fd.foundation(fd.elliptic_matroid(11))
-
-print(F.describe_hyperplanes())   # the labels H0, H1, ... as element sets
-print(F.describe_variables())     # each generator as a product of cross-ratios
-print(F.describe_hexagon(0))      # which modular quadruples give hexagon 0
-```
-
-For example, `describe_variables()` for `T_11` reports that each of the four
-free generators *is* a single cross-ratio `cr(Ha,Hb;Hc,Hd)` of four
-hyperplanes through a common corank-2 flat, and lists those hyperplanes as
-sets. Here `cr(Ha,Hb;Hc,Hd)` and `cr(Ha,Hc;Hb,Hd)` are the two members of
-the fundamental pair attached to the modular quadruple `(Ha,Hb,Hc,Hd)`, so
-they sum to 1 in the foundation. Every printed expression is re-evaluated in
-the unit group and machine-checked before being shown.
-
-Programmatic access: `CF.variable_expressions()` (a dict of coefficient
-lists), `CF.hexagon_provenance(i)` (a list of `{flat, hyperplanes, ...}`
-dicts per hexagon), and `F.hyperplane_dict()`.
-
----
-
-## 10. Creating pastures directly
-
-The main class is `fd.Pasture`. For most users, the simplest way to build a
-pasture is
-
-```python
-P = fd.presented_pasture(...)
-```
-
-or the synonym `fd.pasture(...)`.
-
-### Example: near-regular partial field
-
-```python
-P = fd.presented_pasture(
-    name="Near-regular",
-    generators=["x", "y"],
-    additive_relations=["x + y = 1"],
-)
-print(P)
-```
-
-### Example: hexagonal partial field
-
-The hexagonal partial field needs **both** an additive and a multiplicative
-relation (`x + x^{-1} = 1` alone, or `x^2 - x + 1 = 0` alone, presents a
-larger pasture with unit group `Z/2 ⊕ Z` instead of `Z/6`):
-
-```python
-H = fd.presented_pasture(
-    name="Hexagonal",
-    generators=["z"],
-    additive_relations=["z^2 - z + 1 = 0"],
-    multiplicative_relations=["z^3 = -1"],
-)
-print(fd.are_isomorphic(H, fd.hexagonal()))    # True
-```
-
-### Example: several generators and relations
-
-```python
-P = fd.presented_pasture(
-    name="Toy example",
-    generators=["A", "B", "C", "D", "E"],
-    additive_relations=[
-        "A + C*D = 1",
-        "B + D*E = 1",
-    ],
-    multiplicative_relations=[
-        "A*B*C = D*E",
-    ],
-)
-print(P.summary())
-```
-
-### Supported relation syntax
-
-An additive relation must be a **null triple**: after moving everything to
-the left-hand side, exactly three signed Laurent monomials summing to zero.
-Examples:
-
-```python
-"x + y = 1"
-"x + y - 1 = 0"
-"z^2 - z + 1 = 0"
-"x + x^(-1) = 1"
-"x - 1 = 1"          # the pair (x, -1); presents the dyadic partial field
-"-1 - 1 - 1"         # presents F_3
-```
-
-Multiplicative relations may be written in forms such as
-
-```python
-"x*y = z"
-"x^3 = -1"
-"A*B*C = D*E"
+fd.foundation(fd.uniform_matroid(2, 5))
 ```
 
 ---
 
-## 11. Built-in pasture library
+## 2. Constructing matroids
 
-### Basic pastures and fields
-
-```python
-fd.f1()          # F_1^±
-fd.f2()          # the field F_2
-fd.f3()          # the field F_3
-fd.gf(q)         # the finite field GF(q), q any prime power
-```
-
-### Hyperfields
+### From bases, circuits, and so on
 
 ```python
-fd.krasner()     # the Krasner hyperfield K
-fd.sign()        # the sign hyperfield S  (morphisms F_M -> S = orientations)
+ground = [1, 2, 3, 4]
+M1 = fd.Matroid.from_bases(ground, [{1, 2}, {1, 3}, {1, 4}, {2, 3}, {2, 4}])
+M2 = fd.Matroid.from_nonbases(ground, [{3, 4}], rank=2)
+M3 = fd.Matroid.from_circuits(ground, [{3, 4}, {1, 2, 3}, {1, 2, 4}])
+M4 = fd.Matroid.from_hyperplanes(ground, [{1}, {2}, {3, 4}])
+all(fd.matroids_are_equal(M1, N) for N in (M2, M3, M4))   # -> True
 ```
 
-### Named partial fields / standard foundations
+Ground-set elements can be numbers or strings. The input is checked, and an
+error message says what is wrong if it does not define a matroid.
+
+### From a matrix
+
+The columns are labeled 1, 2, ..., unless you give other labels. Without a
+second argument the matrix is over the rational numbers.
 
 ```python
-fd.dyadic()          # D  = foundation of the non-Fano
-fd.near_regular()    # U  = foundation of U(2,4)     (alias: fd.u24())
-fd.hexagonal()       # H  = foundation of AG(2,3)
-fd.golden()          # G  = foundation of the Betsy Ross matroid
-fd.i_pasture()       # I  (Chen--Zhang)
-fd.u25()             # V  = foundation of U(2,5)
-fd.t11_foundation()  # verified presentation of the foundation of T_11
+M = fd.matroid_from_matrix([[1, 0, 1, 1],
+                            [0, 1, 1, 2]])                  # over Q
+len(M.bases)                                                # -> 6
+
+M = fd.matroid_from_matrix([[1, 0, 1, 1],
+                            [0, 1, 1, 2]], 3)               # over GF(3)
+M = fd.matroid_from_matrix([[1, 0, 1, 1],
+                            [0, 1, 1, "g"]], 4, ground="abcd")    # over GF(4)
 ```
 
-Or by name, mirroring M2's `specificPasture`:
+Over GF(q) with q not prime, `g` stands for a fixed primitive element, and
+entries can be strings such as `"g"`, `"g^2"` or `"g+1"`. The element is
+specified by its minimal polynomial:
 
 ```python
-fd.specific_pasture("S")        # sign
-fd.specific_pasture("golden")   # G
-fd.specific_pasture("V")        # foundation of U(2,5)
+fd.gf(8).metadata["modulus"]                                # -> x^3 + x + 1
 ```
 
-### Library helper
+### From a graph
 
 ```python
-L = fd.pasture_library()
-print(sorted(L.keys()))
-
-F4 = L["GF"](4)
-S  = L["Sign"]
+K4 = fd.graphic_matroid(4, [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)])
+fd.matroids_are_isomorphic(K4, fd.wheel(3))                 # -> True
 ```
 
-Note: an earlier version of this module contained a conjectural presentation
-`t11_candidate()`. That presentation turned out **not** to be isomorphic to
-the foundation of T_11 (it has the same unit group and hexagon count, but no
-GF(7)-points, whereas F(T_11) has five). `t11_foundation()` is the corrected,
-machine-verified presentation; `t11_candidate()` now returns the same
-corrected pasture.
+### From a gain graph: frame and lift matroids
+
+In a gain graph every edge carries an element of a group. Edges are written
+`(u, v, gain)`, with vertices numbered from 0, or `(v,)` for a half-edge. The
+group is given by an integer k, meaning ℤ/k, or by a tuple of integers for a
+product of cyclic groups, or by a list of permutations.
+
+```python
+edges = [(0, 1, 0), (0, 1, 1), (1, 2, 0), (1, 2, 1), (0, 2, 0), (0, 2, 1)]
+edges += [(0,), (2,)]                 # half-edges at vertices 0 and 2
+frame = fd.frame_matroid(3, edges, group=2)
+lift = fd.lift_matroid(3, edges, group=2)
+fd.identify(frame).name, fd.identify(lift).name             # -> ('D', 'F_2')
+```
+
+The two half-edges are parallel in the lift matroid and independent in the
+frame matroid. Try removing the line that adds them. In this example the two
+constructions then give the same labeled matroid.
+
+```python
+Q = fd.dowling_geometry(3, 4)                               # Dowling geometry of Z/4
+[q for q in (3, 4, 5, 7, 8, 9, 13) if fd.is_representable(Q, q)]    # -> [5, 9, 13]
+```
+
+The Dowling geometry of ℤ/4 is representable over GF(q) when 4 divides q − 1,
+as it should be.
+
+### Spikes
+
+A rank-r spike has a tip t and legs {t, x_i, y_i}. Its transversal circuits
+are written as words: `"xxy"` is {x1, x2, y3}.
+
+```python
+fano = fd.spike(3, ["yxx", "xyx", "xxy", "yyy"])
+fd.matroids_are_isomorphic(fano, fd.fano_matroid())         # -> True
+print(fd.identify(fd.spike(3, ["yxx"])))
+fd.free_spike(4, tipless=True)
+```
+
+### Families and named matroids
+
+```python
+fd.uniform_matroid(2, 5)          # U_{2,5} on 1, ..., 5
+fd.elliptic_matroid(11)           # T_11: on Z/11, three elements are dependent iff their sum is 0
+fd.projective_geometry(2, 4)      # PG(2,4)
+fd.affine_geometry(2, 3)          # AG(2,3)
+fd.whirl(4); fd.binary_spike(4); fd.free_swirl(4); fd.theta_matroid(4)
+
+fd.fano_matroid(); fd.nonfano_matroid()
+fd.pappus_matroid(); fd.nonpappus_matroid(); fd.nondesargues_matroid()
+fd.vamos_matroid(); fd.v8plus_matroid(); fd.t8_matroid()
+fd.ag23_matroid(); fd.betsy_ross_matroid(); fd.r10_matroid()
+fd.r9a_matroid(); fd.r9b_matroid()        # from the paper of Chen and Zhang
+```
+
+These use the same labels as `specificMatroid` in Macaulay2. The matroids in
+the appendix of Oxley's *Matroid Theory* are available as `fd.oxley_R8()`,
+`fd.oxley_P8()`, `fd.oxley_S_5_6_12()`, and so on. For the complete list:
+
+```python
+print(sorted(fd.matroid_library()))
+print([name for name in dir(fd) if name.startswith("oxley_")])
+```
 
 ---
 
-## 12. Building a pasture from a computed foundation
-
-To use the morphism machinery on a foundation, convert it to a `Pasture`:
-
-```python
-M = fd.uniform_matroid(2, 4)
-F = fd.foundation(M)
-P = fd.Pasture.from_foundation(F, name="Foundation(U24)")
-print(P.summary())
-```
-
-`from_foundation` accepts a `Matroid`, a raw foundation, or a canonical
-foundation.
-
----
-
-## 13. Morphisms and isomorphisms of pastures
-
-The morphism layer implements the Chen–Zhang algorithm and is **exact**: it
-returns the complete (finite) list of pasture morphisms, with no search
-bounds to tune.
-
-### Compute all morphisms
-
-```python
-P = fd.Pasture.from_foundation(fd.foundation(fd.uniform_matroid(2, 4)))
-ms = fd.morphisms(P, fd.gf(5))
-print(len(ms))         # 3
-print(ms[0])           # e.g. PastureMorphism(z1 -> g, z2 -> g^2)
-```
-
-Options:
-
-```python
-fd.morphisms(P, Q, find_one=True)     # stop at the first morphism
-fd.morphisms(P, Q, find_iso=True)     # only isomorphisms
-fd.morphisms(P, Q, max_results=10)    # stop after 10
-```
-
-### Yes/no tests
-
-```python
-fd.has_morphism(P, Q)       # exact decision
-fd.are_isomorphic(P, Q)     # exact decision
-```
-
-(Old notebooks that pass `search_bound=...` or `include_products=...` still
-run; those arguments are accepted and ignored.)
-
-### Example: near-regular and `U_{2,4}`
-
-```python
-P = fd.u24()
-Q = fd.near_regular()
-print(fd.are_isomorphic(P, Q))     # True
-```
-
-### What the counts mean
-
-For a matroid M with foundation F_M and a pasture Q, the morphisms
-F_M → Q are in bijection with **rescaling classes of Q-representations of
-M**. Two favourite instances:
-
-```python
-FP = fd.Pasture.from_foundation(fd.foundation(fd.pappus_matroid()))
-print(len(fd.morphisms(FP, fd.gf(8))))    # 18 representations of Pappus over F_8
-print(len(fd.morphisms(FP, fd.sign())))   # 18 orientation classes
-```
-
-Matroid-level shortcuts:
-
-```python
-fd.is_representable(fd.fano_matroid(), fd.gf(2))   # True
-fd.is_orientable(fd.vamos_matroid())               # True
-fd.is_orientable(fd.fano_matroid())                # False
-```
-
-### Scope of the algorithm
-
-The search is exact whenever the multiplicative group of the **source** is
-generated by its fundamental elements together with −1. This holds
-automatically for foundations of matroids, for finite fields, and for all the
-built-in pastures. For other sources the module falls back to brute-force
-enumeration when the target is finite, and raises an informative error when
-the target is infinite (in which case the morphism set need not be finite).
-
-### From morphisms to explicit representations and orientations
-
-A morphism count tells you *how many* rescaling classes exist; these
-functions hand you an explicit representative of each class:
-
-```python
-# one verified matrix over GF(q) per rescaling class of representations
-reps = fd.representations(fd.fano_matroid(), 2)
-print(reps[0])          # the classical 3 x 7 Fano matrix over GF(2)
-
-reps = fd.representations(fd.ag23_matroid(), 4)
-print(len(reps))        # 2 (entries involve the primitive element g of GF(4))
-
-# one explicit chirotope per reorientation-plus-rescaling class
-chs = fd.orientations(fd.uniform_matroid(2, 4))
-print(len(chs))                     # 3
-print(chs[0].chirotope_string())    # e.g. '++++--' over the 2-subsets
-print(chs[0].chi(1, 3))             # evaluate chi on an ordered basis
-
-ch = fd.orientations(fd.vamos_matroid(), max_results=1)[0]
-print(ch.verified)      # 'exchange + 3-term GP'
-```
-
-Every returned matrix is verified (its column matroid is checked against M
-on all r-subsets), and every chirotope is verified for basis-exchange
-consistency and the 3-term Grassmann–Plücker sign conditions — so the Vámos
-example above really is a certified non-realizable oriented matroid. In a
-notebook these objects render as a matrix table / chirotope string
-automatically.
-
-### Matroid operations, cross-ratios, and minors
-
-Standard matroid operations (all benchmarked against Macaulay2):
+## 3. Working with matroids
 
 ```python
 M = fd.pappus_matroid()
-M.dual()                      # or fd.dual_matroid(M)
-M.delete({0, 1})              # deletion
-M.contract({0})               # contraction
-M.minor(delete={1}, contract={2})
+M.rank_M                                       # -> 3
+M.rank({0, 1, 2})                              # -> 2
+M.closure({0, 1})                              # -> frozenset({0, 1, 2})
+len(M.hyperplanes()), len(M.circuits())
+M.flats(1)                                     # flats of rank 1; M.flats() gives all
+
+M.dual(); M.delete({0, 1}); M.contract({0}); M.minor(delete={1}, contract={2})
 fd.direct_sum(M, fd.uniform_matroid(2, 4))
-fd.two_sum(fd.uniform_matroid(2, 3), fd.uniform_matroid(2, 3), 1, 1)
-M.flats(2)                    # flats of rank 2; M.flats() for all
-M.circuits(); M.loops(); M.coloops()
+fd.two_sum(fd.uniform_matroid(2, 4), fd.uniform_matroid(2, 4), 1, 1)
+
+fd.fundamental_circuit(M, {0, 1}, 2)           # -> frozenset({0, 1, 2})
+fd.has_minor(M, fd.uniform_matroid(2, 4))      # -> True
+fd.is_3_connected(M)                           # -> True
+fd.is_binary(M), fd.is_ternary(M), fd.is_regular(M)    # -> (False, False, False)
 ```
 
-More operations and tests, all benchmarked against Macaulay2 (labeled data
-or booleans):
+The Tutte and characteristic polynomials:
 
 ```python
-fd.nonbases(M); fd.cocircuits(M); fd.hyperplanes(M)
-fd.fundamental_circuit(M, {0, 1}, 6)     # the circuit in I + e
-fd.fundamental_cocircuit(M, B, e)        # complement of cl(B - e)
-fd.is_matroid_bases(ground, candidate)     # basis-exchange axiom check
-fd.matroids_are_isomorphic(M, N)             # exact; quick_are_isomorphic for a fast screen
-fd.has_minor(fd.pappus_matroid(), fd.uniform_matroid(2, 4))   # True
-fd.is_connected(M); fd.is_3_connected(M); fd.components(M)
-fd.is_binary(M); fd.is_ternary(M); fd.is_regular(M)           # via foundation morphisms
-fd.is_positively_orientable(M)           # positroid test (any ground-set order)
-fd.wheel(4); fd.whirl(4); fd.graphic_matroid(4, [(0,1), (1,2), ...])
-fd.projective_geometry(2, 2)             # ~ Fano
-fd.lattice_of_flats(M)                   # Hasse diagram rendered as SVG in notebooks
+fd.tutte_polynomial(fd.uniform_matroid(2, 4))  # -> x**2 + 2*x + y**2 + 2*y
+fd.characteristic_polynomial(fd.wheel(3))      # -> t**3 - 6*t**2 + 11*t - 6
 ```
 
-The inverse of `describe_variables()`: look up a universal cross-ratio as an
-element of the foundation, in either form:
+In a notebook, `fd.lattice_of_flats(M)` draws the lattice of flats.
+
+---
+
+## 4. The foundation of a matroid
+
+```python
+F = fd.foundation(fd.uniform_matroid(2, 4))
+print(F)                                       # F_1^±(x, y) / < x + y - 1 >
+```
+
+This is read as follows. The unit group is generated by −1 and by x and y;
+there are no relations between them except (−1)² = 1. The only additive
+relation, apart from its consequences, is x + y = 1. The matroid U_{2,4} is
+therefore representable over any field with an element x different from 0
+and 1 (take y = 1 − x).
+
+### Hexagons
+
+An ordered pair of units (x, y) satisfying x + y = 1 is called a
+**fundamental pair**. Dividing the relation by x or by y gives the pairs
+(1/x, −y/x) and (1/y, −x/y). Include the reverses of all three pairs and
+you get a **hexagon**. Some of the pairs can coincide. A presentation gives
+just one pair from each hexagon.
+
+The type counts the distinct **ordered pairs** in this orbit.
+
+| Type | Ordered pairs | Example |
+|---|---:|---|
+| U | 6 | (x, y) in the near-regular partial field |
+| D | 3 | (1/2, 1/2) in the dyadic partial field |
+| H | 2 | (z, z⁻¹) in the hexagonal partial field, where z + z⁻¹ = 1 and z³ = −1 |
+| F_3 | 1 | (−1, −1) in GF(3) |
+
+For example, the sign hyperfield has only two units. Its three fundamental
+pairs (1, 1), (1, −1) and (−1, 1) form a hexagon of type D.
+
+```python
+F = fd.foundation(fd.uniform_matroid(2, 4))
+F.num_hexagons()                               # -> 1
+F.canonical().num_hexagons()                   # -> 1
+F.show_hexagons()
+```
+
+In the picture, a solid line joins two elements whose sum is 1, and a dashed
+line joins inverses.
+
+### What do the variables mean?
+
+The generators are cross-ratios wherever possible. The cross-ratio
+`cr(H0,H1;H2,H3)` belongs to four hyperplanes that contain a common flat of
+corank 2, and `describe_variables` lists them:
+
+```python
+F = fd.foundation(fd.elliptic_matroid(11))
+print(F.describe_variables())
+print(F.describe_hyperplanes())                # all hyperplanes with their labels
+print(F.describe_hexagon(0))                   # which hyperplanes give this hexagon?
+```
+
+Conversely, you can evaluate cross-ratios in the foundation, either by
+elements or by hyperplanes. Below, `[2,3;4,5]` over the set J = {1} means the
+cross-ratio of the hyperplanes spanned by 1 and one of 2, 3, 4, 5.
 
 ```python
 F = fd.foundation(fd.uniform_matroid(3, 6))
-u = F.cross_ratio({1,2}, {1,3}, {1,4}, {1,5})    # hyperplane form (sets, indices, or "H7")
-v = F.cross_ratio(2, 3, 4, 5, J=[1])             # element form [2,3;4,5]_{1}
-print(u == v)                                    # True
-print(F.cross_ratio_string(2, 3, 4, 5, J=[1]))   # e.g. -x_2^-1 * x_4
+u = F.cross_ratio(2, 3, 4, 5, J=[1])
+v = F.cross_ratio({1, 2}, {1, 3}, {1, 4}, {1, 5})
+u == v                                         # -> True
+F.cross_ratio_string(2, 3, 4, 5, J=[1])
 ```
 
-And minor functoriality — the induced morphism F(N) → F(M) for an embedded
-minor N = M/contract\delete:
+### Several forms of the foundation
+
+`fd.foundation(M)` returns the presentation that the algorithm works with; it
+is large, but printing it shows a simplified form. `F.canonical()` or
+`fd.canonical_foundation(M)` is the simplified form itself, which remembers
+the hyperplanes. `fd.as_pasture(M)` is the foundation as a pasture and nothing
+else. You will rarely have to convert by hand, because functions that expect a
+pasture also accept a foundation or a matroid.
 
 ```python
-phi = fd.minor_hom(fd.uniform_matroid(3, 6), contract={1})   # F(U(2,5)) -> F(U(3,6))
-print(phi.is_pasture_morphism())    # True (verified on every hexagon)
-print(phi)                          # generator images as products of cross-ratios
+CF = fd.canonical_foundation(fd.ag23_matroid())
+CF.unit_group.format_group()                   # -> Z/6Z
+print(CF.latex())                              # for papers
+P = fd.as_pasture(fd.ag23_matroid())
+P.format_group()                               # -> Z/6Z
 ```
 
-Each generator of F(N) is expressed in cross-ratios of N, and each
-[a,b;c,d]_J is lifted to [a,b;c,d]_{J + C'} in M (C' a maximal independent
-subset of the contracted set). Composing with a morphism F(M) → GF(q)
-restricts a representation of M to the minor N.
+Large foundations are displayed as a summary. If you want to see the whole
+presentation anyway, use `print(F.canonical().pretty_presentation())`.
 
-### Pasture operations: products, tensor products, universal rings, lifts
+---
+
+## 5. Recognizing foundations
+
+```python
+print(fd.identify(fd.ag23_matroid()))          # Foundation(AG(2,3)) ≅ H
+print(fd.identify(fd.oxley_AG32_prime()))      # Foundation(AG(3,2)') ≅ D ⊗ F_2
+```
+
+`identify` first asks whether the foundation is a tensor product of the
+pastures U, D, H, F_3 and F_2. By a theorem of Baker and Lorscheid, this is so
+for every matroid without minors of type U_{2,5} or U_{3,5}, in particular for
+all binary and all ternary matroids. Otherwise the program looks for a
+tensor decomposition by partitioning the hexagons into independent groups.
+It compares the factors with a catalogue that includes the golden ratio
+partial field G, some finite fields, the pastures in the appendix of
+Baker–Lorscheid–Zhang (`BLZ_...`), and a few others.
+
+```python
+result = fd.identify(fd.direct_sum(fd.betsy_ross_matroid(), fd.nonfano_matroid()))
+result.name                                    # -> G ⊗ D
+result.factors                                 # -> ['G', 'D']
+result.isomorphism.is_isomorphism()            # -> True
+```
+
+The isomorphism is explicit and has been checked. Internally the program
+finds the finest partition of the hexagons compatible with a tensor
+decomposition. If it cannot name all the pieces, it also tries to recognize
+the whole pasture. The displayed answer can therefore be coarser than the
+partition. If recognition fails, `result.recognized` is `False`, and
+`print(result)` shows how far the splitting got.
+
+One subtlety is that if −1 = 1 in P, then P ⊗ F_2 is isomorphic to P. The
+program omits a redundant F_2 when the other factors already force −1 = 1.
+
+### An example: the real affine cube
+
+The elements of R_8 are the vertices of a cube in real affine space. Four
+vertices are dependent precisely when they lie in a common plane. If you
+came straight to this example, run the [setup cell](#1-getting-started) first.
+
+```python
+R8 = fd.oxley_R8()
+print(fd.foundation(R8))                       # F_1^±(x, y) / < x + x - 1, y + y - 1 >
+print(fd.identify(R8))                         # Foundation(R8) ≅ D ⊗ D
+```
+
+The foundation is a tensor product of two copies of the dyadic partial
+field D. The two generators x and y are distinct halves of 1. In a field
+they would both have to be 1/2.
+
+Where do the two halves come from? Contracting a vertex, i.e., projecting the
+other seven vertices from it, gives the non-Fano matroid. Its foundation
+is D, as we saw in [Section 1](#1-getting-started). The induced map
+D → D ⊗ D must send the unique half of 1 in D to one of our two halves.
+Let’s group the vertices according to which half we get.
+
+```python
+F = fd.canonical_foundation(R8)
+half = lambda P: next(x for x, y in P.hexagons[0] if x == y)
+images = {}
+for e in R8.ground:
+    phi = fd.minor_hom(F, contract={e})
+    h = phi.apply(half(phi.source))
+    label = phi.target.element_to_string(h)
+    images.setdefault(label, []).append(e)
+images                                         # -> {'x': [1, 2, 3, 4], 'y': [5, 6, 7, 8]}
+```
+
+These are the two regular tetrahedra formed by alternate vertices of the
+cube, shown in red and blue in the [quick tour](https://mbaker386.github.io/foundations/tour/).
+Try replacing `contract={e}` by `delete={e}` and comparing the two
+dictionaries `images` before and after the change. What happens to the half
+associated to each vertex?
+
+Although R_8 has only one rescaling class of representations over each field of
+characteristic different from 2, it has four such classes over the weak
+hyperfield of signs, where x and y can be chosen independently.
+
+```python
+[fd.num_morphisms(R8, q) for q in (3, 5, 7, 9)]    # -> [1, 1, 1, 1]
+fd.num_morphisms(R8, fd.weak_sign())               # -> 4
+```
+
+---
+
+## 6. Representations and orientations
+
+A finite field can be given as the number `q` or as the pasture `fd.gf(q)`.
+
+```python
+pappus = fd.pappus_matroid()
+fd.is_representable(pappus, 4)                 # -> True
+[fd.num_morphisms(pappus, q) for q in (2, 3, 4, 5, 7, 8, 9)]    # -> [0, 0, 2, 0, 14, 18, 30]
+```
+
+`num_morphisms` counts representations up to invertible row operations and
+nonzero scalings of individual columns. The column labels stay fixed, and we do
+not divide out by field automorphisms. To get the matrices themselves:
+
+```python
+reps = fd.representations(fd.uniform_matroid(2, 4), 4)
+len(reps)                                      # -> 2
+print(reps[0])
+```
+
+Every matrix is checked: its column matroid is computed and compared with the
+matroid, and its cross-ratios are compared with the values given by the
+morphism, so that it represents the right rescaling class.
+
+You can also start from a particular morphism. This is useful if you want to
+prescribe the values of some cross-ratios:
+
+```python
+F = fd.canonical_foundation(fd.ag23_matroid())
+x = F.cross_ratio(1, 3, 4, 5, J=[0])
+for phi in fd.morphisms(F, 7):
+    A = fd.representation_from_morphism(F, phi)
+    print(phi.apply(x), A)           # g^k in GF(7) is given by its exponent (k,)
+```
+
+A morphism knows which elements of its source are which cross-ratios, so this
+also works if the first argument is the matroid, or if the foundation was saved
+in a file. Morphisms from a pasture that you have typed in yourself do not have
+this information, and the function says so.
+
+Orientations are the representations over the sign hyperfield. There is one
+chirotope for each reorientation class:
+
+```python
+fd.is_orientable(fd.fano_matroid())            # -> False
+chirotopes = fd.orientations(fd.uniform_matroid(2, 4))
+len(chirotopes)                                # -> 3
+chirotopes[0].chi(1, 3)                        # the sign of the basis (1, 3)
+print(chirotopes[0].chirotope_string())        # signs of all 2-subsets in order
+fd.is_positively_orientable(fd.uniform_matroid(2, 4))    # -> True
+```
+
+### Certificates of nonrepresentability
+
+The Vámos matroid is not representable over any field. The foundation gives a
+short proof: one of its cross-ratios equals 1. In a vector space, the cross-ratio
+of four distinct hyperplanes in a common pencil, that is, containing a common
+subspace of codimension 2, is never 1.
+
+```python
+print(fd.nonrepresentability_certificate(fd.vamos_matroid()))
+```
+
+The answer `None` means that no cross-ratio equals 1. This does not prove that
+the matroid is representable. For example, `fd.r9a_matroid()` is not
+representable over any field, but has no certificate of this kind.
+
+---
+
+## 7. Pastures and their morphisms
+
+### Defining a pasture
+
+```python
+H = fd.presented_pasture(
+    name="my hexagonal pasture",
+    generators=["z"],
+    additive_relations=["z + z^-1 = 1"],
+    multiplicative_relations=["z^3 = -1"],
+)
+fd.are_isomorphic(H, fd.hexagonal())           # -> True
+```
+
+Note that both relations are needed. In a field, z + 1/z = 1 implies z³ = −1,
+but in a pasture this is an additional relation.
+
+An additive relation must involve exactly three terms, each of which is ± a
+monomial: `"x + y = 1"`, `"x + y - z = 0"`, `"z^2 - z + 1 = 0"`,
+`"-1 - 1 - 1"`. A multiplicative relation equates two monomials:
+`"x*y = z"`, `"x^3 = -1"`. Quotients and parentheses are allowed, as in
+`"x/(y*z) = 1"`. An expression such as `"x/y*z"` is rejected, because it can be
+read in two ways; write `"(x/y)*z"` or `"x/(y*z)"`. Give the generators distinct
+names, and do not use the names `eps` and `epsilon`, which stand for −1.
+
+### Pastures that are already there
+
+```python
+fd.f1(); fd.f2(); fd.f3(); fd.gf(9)            # the regular partial field, finite fields
+fd.krasner(); fd.sign(); fd.weak_sign()        # hyperfields
+fd.near_regular(); fd.dyadic(); fd.hexagonal(); fd.golden()    # U, D, H, G
+fd.u25()                                       # V, the foundation of U_{2,5}
+fd.t11_foundation()                            # the foundation of T_11
+fd.blz("FHydra3")                              # from the appendix of Baker-Lorscheid-Zhang
+print(sorted(fd.blz_pastures()))               # all tags of the appendix
+```
+
+In four entries of the BLZ appendix, the package disagrees with something in
+the printed text; `fd.blz(tag).metadata["note"]` explains what and why.
+
+### Morphisms
 
 ```python
 U = fd.near_regular()
-fd.num_morphisms(U, fd.gf(5))          # 3
-fd.automorphisms(U)                    # the 6 automorphisms of U
-sub, incl = fd.fundamental_sub_pasture(U)   # sub-pasture on the fundamental elements
+fd.num_morphisms(U, 5)                         # -> 3
+for phi in fd.morphisms(U, 5):
+    print(phi)
+fd.has_morphism(fd.hexagonal(), 5)             # -> False
+fd.are_isomorphic(fd.uniform_matroid(2, 4), U)    # -> True
+len(fd.automorphisms(U))                       # -> 6
+```
 
-# coproducts: by Baker-Jin-Lorscheid, foundations of direct sums and 2-sums
-# are tensor products of foundations
-T = fd.tensor_product(fd.dyadic(), fd.sign())
-phi = fd.morphisms(fd.f1(), fd.dyadic())[0]
-psi = fd.morphisms(fd.f1(), fd.sign())[0]
-fd.are_isomorphic(fd.fiber_coproduct(phi, psi), T)      # True
+The list of morphisms is complete. This is the algorithm of Chen and Zhang; it
+applies when the unit group of the source is generated by −1 and the
+fundamental elements (those that occur in some relation a + b = 1), which is
+always the case for foundations of matroids. For other sources there may be
+infinitely many morphisms, and the function says so.
 
-# products (= fiber products over the Krasner hyperfield)
-PR = fd.pasture_product(fd.dyadic(), fd.sign())
+With `find_one=True`, `morphisms` stops at the first morphism, which is much
+faster when there are many.
 
-# the universal ring Z[P^x]/(eps + 1, a + b - 1): renders in typeset math
-R = fd.universal_ring(fd.hexagonal())
+---
+
+## 8. Constructions with pastures
+
+### Tensor products and products
+
+The foundation of a direct sum or of a 2-sum is the tensor product of the
+foundations.
+
+```python
+T = fd.tensor_product(fd.dyadic(), fd.hexagonal())
+S = fd.direct_sum(fd.nonfano_matroid(), fd.ag23_matroid())
+fd.are_isomorphic(S, T)                        # -> True
+fd.identify(fd.pasture_product(fd.gf(2), fd.gf(3))).name      # -> F_1^±
+```
+
+A morphism to a product is a pair of morphisms. The last line therefore
+contains Tutte's theorem that a matroid representable over GF(2) and GF(3) is
+regular, that is, representable over every field.
+
+There are also `fiber_product` and `fiber_coproduct` for pairs of morphisms.
+
+### Lifts
+
+Three constructions replace a pasture P by a pasture that maps to P and through
+which the representations over P of all matroids in a certain class factor.
+Each returns the lift and the map to P.
+
+```python
+L, to_P = fd.ternary_lift(fd.pasture_product(fd.gf(3), fd.gf(4)))
+fd.identify(L).name                            # -> H
+L, to_P = fd.ternary_lift(fd.pasture_product(fd.gf(3), fd.gf(5)))
+fd.identify(L).name                            # -> D
+L, to_P = fd.grs_lift(fd.pasture_product(fd.gf(4), fd.gf(5)))
+fd.identify(L).name                            # -> G
+```
+
+These computations illustrate theorems of Whittle and Vertigan.
+
+| Representable over both | Conclusion |
+|---|---|
+| GF(3) and GF(4) | sixth-root-of-unity matroid |
+| GF(3) and GF(5) | dyadic matroid |
+| GF(4) and GF(5) | golden ratio matroid |
+
+The three lifts have different scopes.
+
+- `ternary_lift` is for ternary matroids.
+- `wlum_lift` is for matroids without large uniform minors, that is, without
+  minors of type U_{2,5} or U_{3,5}.
+- `grs_lift` is the lift of Definition 2.5 in Baker–Lorscheid, *Lift theorems
+  for representations of matroids over pastures*. It applies to all matroids.
+
+### The universal ring
+
+Morphisms from a pasture to a field are the same as homomorphisms from its
+universal ring:
+
+```python
+R = fd.universal_ring(fd.golden())
 print(R)
-print(R.count_points(7))               # 2 = |Mor(H, GF(7))|
-
-# the GRS lift: only the hexagon-internal relations survive
-L, counit = fd.grs_lift(fd.gf(4))
-fd.are_isomorphic(L, fd.hexagonal())   # True - the classical PvZ example
-
-fd.is_rigid(fd.gf(7))                  # True: Hom(GF(7), T) is a point
-fd.is_orientable_pasture(U)            # True: Hom(U, S) is nonempty
+R.count_points(11), fd.num_morphisms(fd.golden(), 11)    # -> (2, 2)
 ```
 
-### The BLZ appendix pastures
+---
+
+## 9. Minors and foundations
+
+If N is a minor of M, there is a morphism F(N) → F(M). A representation of M
+is a morphism F(M) → P, and composing the two gives the representation of N
+obtained by deleting and contracting.
 
 ```python
-fd.blz("FHydra3")        # the Hydra-3 partial field, by its FP2 appendix tag
-fd.blz("FPappus")        # the Pappus foundation (== F(pappus), verified)
-sorted(fd.blz_pastures()) # all available tags
-fd.BLZ_F21a()            # tags are also individual functions
-fd.weak_sign()           # W = F3 (x) S
+phi = fd.minor_hom(fd.uniform_matroid(3, 6), contract={1})
+print(phi)
+phi.is_pasture_morphism()                      # -> True
+psi = fd.morphisms(phi.target, 5)[0]
+restricted = psi.compose(phi)                  # first phi, then psi
 ```
 
-Every entry is verified against the appendix's stated (hexagons, rank) data
-and flags, and — where the appendix lists the minimal matroid's short
-circuits — against the computed foundation of that matroid.
-
-### The Oxley appendix
+There is also a second, independent way to compute foundations, from the
+lattice of flats (Baker–Lorscheid–Zhang, Theorem 5.9). It is slower, and mainly
+useful as a check:
 
 ```python
-fd.oxley_R8()            # the real affine cube [I4 | J - 2I] over GF(3)
-fd.oxley_S8(); fd.oxley_P8(); fd.oxley_L8(); fd.oxley_T12()
-fd.oxley_S_5_6_12()      # the extended ternary Golay code matroid
-fd.binary_spike(4)       # Oxley's Z_4  (Z_4 \ t = AG(3,2))
-fd.free_swirl(4)         # Psi_4; Psi_3 = U(3,6)
-fd.theta_matroid(4)      # for segment-cosegment exchange
-fd.matroid_from_gfq_matrix([[1,0,1],[0,1,1]], 2)   # column matroids over GF(p)
-```
-
-Every constructor follows the recipe in Oxley's appendix, and the test suite
-checks the appendix's own cross-facts (relaxation chains, minors,
-self-duality, representability patterns).
-
-### The lattice-of-flats presentation and hexagon pictures
-
-```python
-# an independent computation of the foundation via BLZ FP2, Theorem 5.9
 P = fd.flats_foundation(fd.ag23_matroid())
-fd.are_isomorphic(P, fd.Pasture.from_foundation(fd.foundation(fd.ag23_matroid())))   # True
-
-# draw the hexagons of a pasture as actual hexagons (BL's picture):
-# solid red edges join elements summing to 1, dashed blue edges join inverses
-F = fd.foundation(fd.uniform_matroid(2, 4))
-F.show_hexagons()             # renders as the last expression of a cell
-                              # (also a plain HTML string, and embedded
-                              # automatically in small display cards)
-
-# Oxley matroids (Q6 and P6 verified via their foundations against BLZ FP2)
-fd.oxley_Q6(); fd.oxley_P6(); fd.oxley_W3(); fd.oxley_AG32()
+fd.are_isomorphic(P, fd.ag23_matroid())        # -> True
 ```
-
-### The tropical hyperfield: Hom(P, T) and the reduced Dressian
-
-Morphisms to the tropical hyperfield 𝕋 form a polyhedral fan rather than a
-finite set, and the package computes it exactly:
-
-```python
-# the tropical line: Hom of the near-regular partial field
-Ft = fd.tropical_hom(fd.near_regular())
-print(Ft.summary())        # dimension 1, three rays
-print(Ft.rays())           # [(-1, -1), (0, 1), (1, 0)]
-
-# the reduced Dressian of a matroid: Hom(F(M), T)
-Ft = fd.reduced_dressian(fd.uniform_matroid(2, 5))
-print(Ft.f_vector())       # {2: 15} - the 15 trivalent trees on 5 leaves
-print(len(Ft.rays()))      # 10     - the 10 splits
-print(Ft.verify())         # sampled soundness + completeness check
-
-Ft = fd.reduced_dressian(fd.elliptic_matroid(11))
-print(Ft.summary())        # a 1-dimensional fan with 5 rays
-print(Ft.describe_rays())  # the rays as valuations of the generators
-```
-
-Here `reduced_dressian(M)` is the Dressian of M with the lineality space of
-rescalings already removed: the coordinates are the free generators of the
-foundation (i.e., valuations of cross-ratios — `describe_variables()` tells
-you which), and each hexagon `a + b = 1` imposes the tropical condition that
-the minimum of (v(a), v(b), 0) be attained at least twice. `contains(w)`
-tests membership of any integer vector directly against these conditions,
-independently of the computed cones, and `verify()` uses this as an oracle.
-In a notebook the fan renders as a summary card with a table of rays.
-
-For larger examples pass `max_cones=...` (intermediate cell counts can
-exceed the final count) and `progress=True` to watch the intersection.
 
 ---
 
-## 13c. Saving and loading with JSON
+## 10. Reduced Dressians
+
+The representations of M over the tropical hyperfield 𝕋, up to rescaling, form
+a polyhedral fan Hom(F(M), 𝕋). This is the Dressian of M modulo its lineality
+space. The coordinates are the valuations of the generators of the foundation,
+and for each pair a + b = 1 the minimum of v(a), v(b) and 0 is attained at
+least twice.
 
 ```python
-# save
+D = fd.reduced_dressian(fd.uniform_matroid(2, 5))
+print(D.summary())
+D.f_vector()                                   # -> {2: 15}
+len(D.rays())                                  # -> 10
+print(D.describe_rays())
+```
+
+The 15 maximal cones correspond to the trivalent trees with five labeled
+leaves, and the 10 rays to the splits into a pair and a triple. Here
+`f_vector` counts only maximal cones, grouped by dimension.
+
+```python
+D = fd.reduced_dressian(fd.elliptic_matroid(23))
+D.f_vector()                                   # -> {1: 11}
+D.contains([0] * D.ambient_dim)                # -> True
+D.verify()                                     # -> True
+```
+
+`verify()` checks the defining conditions on each cone. It also recomputes
+the fan with the hexagons in reverse order and compares the two lists of
+cones. Both runs use the same algorithm, so an error common to both runs
+could go undetected. Use `fd.tropical_hom(P)` to compute the fan for a
+general pasture P. For larger examples, `progress=True` shows how the computation advances, and
+`max_cones=...` stops it when it becomes too large.
+
+---
+
+## 11. Saving results
+
+```python
 F = fd.foundation(fd.elliptic_matroid(11))
-fd.to_json(F, path="t11_foundation.json")
-fd.to_json(fd.hexagonal(), path="hexagonal.json")
-
-# load
-rec = fd.from_json("t11_foundation.json")   # a FoundationRecord
-P = rec.pasture                              # ready for morphism computations
-print(len(fd.morphisms(P, fd.gf(7))))        # 5
-print(rec.describe_hyperplanes())            # hyperplane labels survive
-H = fd.from_json("hexagonal.json")           # a Pasture
+fd.to_json(F, path="t11.json")
+record = fd.from_json("t11.json")
+fd.are_isomorphic(record.pasture, F)           # -> True
+print(record.describe_hyperplanes())
 ```
 
-Matroids, pastures, and foundations all round-trip; foundations are stored
-with their canonical pasture, hyperplane list, and hexagon provenance
-(compact — the T_11 foundation is about 19 kB). Ground-set elements must be
-integers or strings for JSON serialization.
+Matroids, pastures and foundations can be saved, if the elements of the matroid
+are integers, strings, or tuples of these. Files saved by the first version of
+this package (July 2026) can still be read. Its coordinates were different from
+the ones used now, but morphisms from `record.pasture` lead to the right
+representations in either case. In the browser version,
+files appear in the panel on the left, from which they can be downloaded.
+`fd.display_demo_html([...], "results.html")` writes typeset objects to a web
+page.
 
 ---
 
-## 14. Typical workflow for comparing a foundation to a known pasture
+## 12. Speed, correctness, troubleshooting
 
-```python
-import foundation as fd
+**Speed.** On an ordinary computer, the foundations of all named matroids in
+the package take less than a second, that of the elliptic matroid T_23 about
+half a second, and that of T_31 about 3 seconds. The browser version is slower
+by a factor of between 1.5 and 4. Computing all representations over a large
+field, or all isomorphisms between large foundations with many symmetries, can
+take much longer. Dressians of high dimension can have too many cones to
+compute.
 
-M = fd.ag23_matroid()
-P = fd.Pasture.from_foundation(fd.foundation(M))
-Q = fd.hexagonal()
-
-print(P.summary())
-print(Q.summary())
-print(fd.are_isomorphic(P, Q))    # True: F(AG(2,3)) is the hexagonal partial field
-```
-
----
-
-## 15. A few useful commands to remember
-
-```python
-import foundation as fd
-
-# matroids
-M = fd.uniform_matroid(2, 5)
-M = fd.elliptic_matroid(13)
-M = fd.vamos_matroid()
-
-# foundations
-F = fd.foundation(M)
-print(F.summary())
-CF = fd.canonical_foundation(M)
-P = fd.Pasture.from_foundation(F)
-
-# pastures
-Q = fd.gf(4)
-R = fd.presented_pasture(
-    name="Example",
-    generators=["x"],
-    additive_relations=["x + x = 1"],
-)
-
-# comparisons (all exact)
-fd.morphisms(P, Q)
-fd.has_morphism(P, Q)
-fd.are_isomorphic(R, fd.dyadic())
-fd.is_orientable(M)
-
-# geometry of the generators
-F.describe_variables()
-F.describe_hexagon(0)
-F.describe_hyperplanes()
-
-# explicit representatives
-fd.representations(M, 4)
-fd.orientations(M)
-
-# save / load
-fd.to_json(F, path="example.json")
-rec = fd.from_json("example.json")
-
-# tropical
-fd.tropical_hom(P)
-fd.reduced_dressian(M)
-
-# operations / cross-ratios / minors
-M.dual(); M.delete(S); M.contract(S); M.minor(delete=D, contract=C)
-F.cross_ratio(a, b, c, d, J=J)
-fd.minor_hom(M, delete=D, contract=C)
-```
-
----
-
-## 16. If something seems wrong
-
-### Import fails in Colab
-
-Check that `foundation.py` is really present:
-
-```python
-import os
-print(os.listdir())
-```
-
-### The notebook is still using an old version of the module
-
-Reload it:
-
-```python
-import importlib
-import foundation as fd
-importlib.reload(fd)
-```
-
-### A computation is too slow
-
-- Install python-flint: `!pip install python-flint` (then restart the
-  runtime / re-import).
-- Stay with the raw foundation layer (`fd.foundation(M)`) and `F.summary()`.
-- Morphism counts into large finite fields grow quickly with the number of
-  "free" (type 3) hexagons of the source; `find_one=True` is much faster
-  when you only need existence.
-
-### You do not trust a result
-
-Run the regression suite:
+**Correctness.** The package uses exact arithmetic. The tests compare
+foundations and morphism counts with stored results from Chen and Zhang’s
+Macaulay2 package. They also compare two presentations of the foundation
+and check small random examples by enumerating matrices. To run the tests,
+download the repository and use the following command from its root.
 
 ```bash
-python3 test_foundation.py
+python3 tests/run_all.py
 ```
 
-Every expected value in it was verified against the Macaulay2
-`foundations.m2` package.
+**An old version keeps being used.** Look at `fd.__version__`. In a notebook,
+restart the kernel after replacing `foundation.py`. In the browser version, a
+copy of `foundation.py` that you have edited or opened may be stored in your
+browser; delete it in the file panel and reload the page.
+
+**A name has changed.** Older names such as `matroid_from_gfq_matrix`,
+`Pasture.from_foundation` and `find_morphisms` still work. See
+[CHANGELOG.md](https://github.com/mbaker386/foundations/blob/main/CHANGELOG.md).
 
 ---
 
-## 17. Suggested exercises for a first session
+## 13. Exercises
 
-1. Compute the foundations of `U_{2,4}`, `U_{2,5}`, `F_7`, and `F_7^-`.
-2. Check that `fd.u24()` and `fd.near_regular()` are isomorphic, and that
-   neither is isomorphic to `fd.dyadic()`.
-3. Build the hexagonal partial field with `presented_pasture(...)` (don't
-   forget `z^3 = -1`!) and compare it to `fd.hexagonal()`.
-4. Compute the foundation of `T_11` and verify it is isomorphic to
-   `fd.t11_foundation()`.
-5. Count the representations of the Pappus matroid over `GF(8)` (you should
-   find 18), and verify that the non-Pappus matroid admits no morphism to any
-   `GF(q)` for q ≤ 8 but has 36 orientation classes.
-6. Verify that `F_7` is orientable over no field... more precisely: check
-   `fd.is_orientable(fd.fano_matroid())` and explain the answer via
-   `fd.morphisms(P, fd.sign())`.
-
----
-
-That is the basic workflow of the current `foundation.py` module.
+1. Compute the foundations of U_{2,4}, U_{2,5}, the Fano matroid and the
+   non-Fano matroid. Over which fields is each representable?
+2. Use the foundation to explain why the Fano matroid is not orientable.
+3. Verify that the non-Pappus matroid is not representable over GF(q) for
+   q ≤ 9 but is orientable. How many reorientation classes does it have? Is
+   there a certificate of nonrepresentability?
+4. Relax one circuit-hyperplane of the Fano matroid after another with
+   `fd.relaxation(M, X)` and watch how the foundation changes. Does it matter
+   whether the first three lines you relax are concurrent? What if you relax
+   four lines and ask whether the three *remaining* lines are concurrent?
+   Compare the foundations and the numbers of representations over GF(4).
+5. Count the representations of the Pappus matroid over GF(q) for several q.
+   For which q is it representable?
+6. Find a 4-spike whose foundation is not a tensor product of the pastures
+   U, D, H, F_3 and F_2.
+7. Find a gain graph with gains in ℤ/3 whose frame matroid is representable
+   over GF(4) and GF(7) but not over any GF(q) with q ≡ 2 mod 3. What is its
+   foundation?
+8. For primes p ≥ 11, compare the number of rays of the reduced Dressian of the
+   elliptic matroid T_p for several p, and guess the pattern.

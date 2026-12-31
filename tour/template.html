@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foundations of matroids: a quick tour</title>
+<meta name="description" content="Compute foundations of matroids in your browser. Every example can be changed and run.">
+<script>
+MathJax = {tex: {inlineMath: [["\\(", "\\)"]], displayMath: [["$$", "$$"]]}, options: {ignoreHtmlClass: "text|error", enableMenu: false}};
+</script>
+<script async src="@MATHJAX@"></script>
+<style>
+:root { --paper: #ffffff; --ink: #1c2333; --soft: #5a6478; --code: #eef2f8; --rule: #ccd5e3; --sum: #b93226; --product: #1f6fa8; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #181c25; --ink: #e4e8f0; --soft: #a3adc0; --code: #232a37; --rule: #3a4456; --sum: #ee8376; --product: #74b5e3; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.125rem/1.6 Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 3.5rem 1.25rem 4rem; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 1.25rem; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.3; margin: 3.25rem 0 .5rem; }
+p { margin: .75rem 0; }
+a { color: var(--product); text-underline-offset: .15em; }
+code, pre, textarea { font: .875rem/1.55 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+figure { margin: 1rem 0; }
+figure svg { width: 17rem; max-width: 100%; height: auto; display: block; font-family: inherit; }
+.cell { margin: 1.1rem 0 1.4rem; border: 1px solid var(--rule); }
+textarea { display: block; width: 100%; border: 0; padding: .8rem 1rem; margin: 0; background: var(--code); color: var(--ink); resize: none; overflow: auto hidden; white-space: pre; field-sizing: content; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; padding: 0 1rem .7rem; background: var(--code); }
+button { font: inherit; font-size: 1rem; line-height: 1.3; padding: .3rem 1rem; border: 1px solid var(--product); background: var(--product); color: var(--paper); border-radius: 3px; cursor: pointer; }
+button.reset { background: transparent; color: var(--product); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--sum); outline-offset: 2px; }
+textarea:focus-visible { outline-offset: -2px; }
+.status { color: var(--soft); font-size: 1rem; }
+.out { padding: .7rem 1rem; min-height: 2.6rem; }
+.out pre { margin: .25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.out pre.error { color: var(--sum); }
+.out.old { opacity: .45; }
+.rich { overflow-x: auto; font-size: 1rem; margin: .25rem 0; }
+.next { border-top: 1px solid var(--rule); margin-top: 3.5rem; }
+.next h2 { margin-top: 2rem; }
+@media print { .bar { display: none; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Foundations of matroids: a&nbsp;quick&nbsp;tour</h1>
+<p>The foundation of a matroid \(M\) is an algebraic object, given by generators and relations, that
+controls the representations of \(M\) over all fields at once, and its orientations too. This page
+shows what a computer can do with it.</p>
+<p>The results are already here, so you can just read on. You can also change the code in any box and
+press <b>Run</b>. Python then runs in your browser; there is nothing to install. The first run takes a
+few seconds longer, because Python has to load. Each box starts
+with the package imported as <code>fd</code>. Use the <a href="@SITE@lab/index.html?path=intro.ipynb">notebook</a>
+if you want to carry variables from one example to the next.</p>
+@BODY@
+<section class="next">
+<h2>If you want more</h2>
+<p>The <a href="@SITE@lab/index.html?path=intro.ipynb">notebook</a> has more examples and room for your own,
+also in your browser. The <a href="@REPO@/blob/main/FOUNDATION_TUTORIAL.md">tutorial</a> explains everything the
+package can do. To install it on your computer, see the
+<a href="@REPO@#readme">project page</a>.</p>
+</section>
+</main>
+<script type="module">
+const PYODIDE = @PYODIDE@;
+const RUN_CELL = @RUN_CELL@;
+// the copy next to this page, or else the one on GitHub (for a page opened from a disk)
+const PACKAGE = ["https://raw.githubusercontent.com/mbaker386/foundations/main/foundation.py"];
+if (location.protocol.startsWith("http")) PACKAGE.unshift(new URL("foundation.py", location.href).href);
+
+// Python runs in a worker, so that the page stays usable and a long computation can be stopped.
+const workerSource = `
+let run;
+const say = text => postMessage({status: text});
+async function start(pyodideURL, packageURLs, runCell) {
+  say("Loading Python\u2026");
+  const { loadPyodide } = await import(pyodideURL + "pyodide.mjs");
+  const py = await loadPyodide({ indexURL: pyodideURL });
+  await py.loadPackage("sympy", { messageCallback: () => {} });
+  say("Loading the package\u2026");
+  let source = null;
+  for (const url of packageURLs) {
+    try {
+      const r = await fetch(url);
+      if (r.ok) { source = await r.text(); break; }
+    } catch (e) { /* try the next address */ }
+  }
+  if (source === null) throw new Error("foundation.py could not be downloaded");
+  py.FS.writeFile("/home/pyodide/foundation.py", source);
+  py.runPython("import sys; sys.path.insert(0, '/home/pyodide')");
+  py.runPython(runCell);
+  py.runPython("import json, foundation; run_json = lambda s: json.dumps(run_cell(s))");
+  return py.globals.get("run_json");
+}
+onmessage = async ({ data }) => {
+  try {
+    run ??= await start(data.pyodideURL, data.packageURLs, data.runCell);
+    say("Computing\u2026");
+    postMessage({ result: JSON.parse(run(data.code)) });
+  } catch (e) {
+    run = undefined;
+    postMessage({ failure: String(e.message || e) });
+  }
+};`;
+
+let worker = null, busy = null;
+
+function newWorker() {
+  const w = new Worker(URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" })), { type: "module" });
+  w.onmessage = ({ data }) => {
+    if (!busy) return;
+    if (data.status) busy.status.textContent = data.status;
+    else if (data.result) {
+      show(busy, data.result);
+      finish(busy.stale ? "Code changed. Run again to update the result." : "");
+    }
+    else { finish("Python could not be started. Check your internet connection and press Run again. (" + data.failure + ")"); drop(); }
+  };
+  w.onerror = () => { finish("Python could not be started in this browser. The results shown here are still correct for the original code."); drop(); };
+  return w;
+}
+function drop() { worker?.terminate(); worker = null; }
+
+function show(cell, items) {
+  cell.out.replaceChildren(...items.map(([kind, data]) => {
+    const el = document.createElement(kind === "html" ? "div" : "pre");
+    el.className = kind === "html" ? "rich" : kind;
+    if (kind === "html") el.innerHTML = data; else el.textContent = data;
+    return el;
+  }));
+  if (!items.length) cell.out.textContent = "The code ran and printed nothing.";
+  cell.stale = cell.code.value !== cell.submitted;
+  window.MathJax?.typesetPromise?.([cell.out]);
+}
+function finish(message) {
+  const cell = busy;
+  busy = null;
+  if (!cell) return;
+  cell.status.textContent = message;
+  cell.run.textContent = "Run";
+  cell.out.classList.toggle("old", cell.stale);
+  for (const c of cells) c.run.disabled = false;
+}
+
+const cells = [...document.querySelectorAll(".cell")].map(root => {
+  const cell = { code: root.querySelector("textarea"), run: root.querySelector(".run"), reset: root.querySelector(".reset"),
+                 status: root.querySelector(".status"), out: root.querySelector(".out"), stale: false };
+  const original = cell.code.defaultValue;
+  const originalOutput = cell.out.innerHTML;
+  const changed = () => {
+    cell.code.rows = cell.code.value.split("\n").length;
+    cell.reset.hidden = cell.code.value === original;
+  };
+  cell.code.value = original;                       // some browsers restore old text after a reload
+  cell.code.addEventListener("input", () => { cell.stale = true; cell.out.classList.add("old"); changed(); });
+  cell.code.addEventListener("keydown", e => {
+    if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!busy) cell.run.click(); }
+  });
+  cell.reset.addEventListener("click", () => {
+    if (busy === cell) return;
+    cell.code.value = original;
+    cell.out.innerHTML = originalOutput;
+    cell.stale = false;
+    cell.out.classList.remove("old");
+    cell.status.textContent = "";
+    changed();
+    window.MathJax?.typesetPromise?.([cell.out]);
+    cell.code.focus();
+  });
+  cell.run.addEventListener("click", () => {
+    if (busy === cell) { drop(); finish("Stopped."); return; }
+    if (busy) return;
+    busy = cell;
+    for (const c of cells) if (c !== cell) c.run.disabled = true;
+    cell.run.textContent = "Stop";
+    cell.status.textContent = "Loading Python\u2026";
+    cell.out.classList.add("old");
+    worker ??= newWorker();
+    cell.submitted = cell.code.value;
+    worker.postMessage({ code: cell.submitted, pyodideURL: PYODIDE, runCell: RUN_CELL,
+                         packageURLs: PACKAGE });
+  });
+  return cell;
+});
+</script>
+</body>
+</html>
