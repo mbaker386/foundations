@@ -1,16 +1,32 @@
-name: Build and deploy the JupyterLite site
+name: Test the package and update the website
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the package as a user would
+        run: pip install . scipy
+      - name: Run all tests
+        run: python tests/run_all.py
+
   build:
+    needs: test                # the website is only updated if all tests pass
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,17 +35,25 @@ jobs:
           python-version: "3.12"
       - name: Install JupyterLite
         run: pip install -r requirements.txt
-      - name: Bundle the current foundation.py into the site content
+      - name: Add the current package and tutorial to the site
         run: cp foundation.py FOUNDATION_TUTORIAL.md content/
-      - name: Build the static site
+      - name: Build the site
         run: jupyter lite build --contents content --output-dir dist
+      - name: Add the quick tour
+        run: |
+          pip install "sympy>=1.12"
+          python tour/make_tour.py dist/tour
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
