@@ -35,7 +35,7 @@ from collections import defaultdict, deque
 from fractions import Fraction
 from typing import Dict, Hashable, Iterable, List, Optional, Sequence, Set, Tuple, Union, Protocol
 
-__version__ = "2026.12.31.2"
+__version__ = "2026.12.31.3"
 
 import heapq
 import math
@@ -7881,7 +7881,8 @@ class NonrepresentabilityCertificate:
                  f"and 1 + v = 1 holds there for the unit v = {self.partner}. In a field this would force v = 0.",
                  "The four distinct hyperplanes are:"]
         for x, H in zip(self.elements, self.hyperplanes):
-            lines.append(f"  {_fmt_flat(H)}  (spanned by J and {x})")
+            span = ", ".join(map(str, self.J)) + " and " if self.J else ""
+            lines.append(f"  {_fmt_flat(H)}  (spanned by {span}{x})")
         return "\n".join(lines)
 
     __repr__ = __str__

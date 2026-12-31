@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.31.3
+
+- Certificates of nonrepresentability now list the elements that span each
+  hyperplane, instead of referring to an unexplained set J.
+
 ## 2026.12.31.2
 
 ### New
