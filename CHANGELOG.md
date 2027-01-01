@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.31.9
+
+- There is a [reference](https://mbaker386.github.io/foundations/tour/reference.html),
+  which lists all functions by topic, with a search box and tables of the named matroids
+  and pastures. It is made from the descriptions that `help(...)` shows, so it is always up
+  to date.
+- All functions and methods now have a description, and `help(...)` shows the arguments in a
+  more readable way.
+- `M.show_hexagons()` shows the hexagons of the foundation of a matroid M. The tutorial
+  says more about looking at hexagons.
+
 ## 2026.12.31.8
 
 (Versions 2026.12.31.6 and 2026.12.31.7 were drafts that were not published.)

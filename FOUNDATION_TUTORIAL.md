@@ -107,6 +107,14 @@ dyadic partial field D.
 | `fd.extension_profile(i, 9)` | which representations of a minor over GF(9) extend to M, and in how many ways |
 | `fd.reduced_dressian(M)` | the fan of valuations of M modulo rescaling |
 
+The **[reference](https://mbaker386.github.io/foundations/tour/reference.html)**
+lists all functions by topic, with a search box. You can also read the description of
+a function in Python:
+
+```python
+help(fd.identify)
+```
+
 In a notebook, make an object the last line of a cell to see it typeset, with
 its table of hexagons:
 
@@ -318,6 +326,17 @@ F.canonical().num_hexagons()                   # -> 1
 F.show_hexagons()
 ```
 
+Every pasture has this method, and so has every matroid, where it shows the
+hexagons of the foundation. Pictures only appear in a notebook, and only if the
+command is the last line of its cell. At most 12 hexagons are drawn, unless you ask
+for more:
+
+```python
+fd.gf(7).show_hexagons()
+fd.vamos_matroid().show_hexagons()                     # 12 of the 76 hexagons
+fd.vamos_matroid().show_hexagons(max_hexagons=76)      # all of them
+```
+
 In the picture, a solid line joins two elements whose sum is 1, and a dashed
 line joins inverses. The label of a vertex can occur more than once. For
 example, the labels for the sign hyperfield are 1, 1, 1, −1, −1, 1 in cyclic order.
@@ -334,7 +353,19 @@ len(R.hexagon_overlaps())                      # -> 12
 ```
 
 The pictures number the hexagons from 1. In Python, counting starts from 0, so the
-picture of `P.hexagons[0]` is called hexagon 1.
+picture of `P.hexagons[0]` is called hexagon 1. With these numbers, you can look at
+particular hexagons, get their labels as text, or save a picture to use it somewhere
+else:
+
+```python
+P = fd.as_pasture(fd.r9b_matroid())
+i, j = P.hexagon_overlaps()[0]["hexagons"][:2]
+P.show_hexagon_pair(i, j)                      # two hexagons with their common edge
+Q = fd.gf(7)
+[Q.element_to_string(x) for x in Q.hexagon_cycle(0)]   # -> ['g^2', 'g^3', 'g^3', 'g^2', 'g^4', 'g^4']
+with open("hexagon.svg", "w") as file:
+    file.write(Q.hexagon_svg(0).svg)           # a picture file
+```
 
 ### What do the variables mean?
 

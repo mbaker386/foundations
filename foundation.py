@@ -38,7 +38,7 @@ from fractions import Fraction
 from html import escape as _escape
 from typing import Callable, Dict, Hashable, Iterable, Iterator, List, Optional, Sequence, Set, Tuple, Union, Protocol
 
-__version__ = "2026.12.31.8"
+__version__ = "2026.12.31.9"
 
 import heapq
 import math
@@ -140,7 +140,7 @@ class _Echelon:
     def rank(self) -> int:
         return len(self.rows)
 
-    def copy(self) -> "_Echelon":
+    def copy(self) -> _Echelon:
         return _Echelon(self.rows)
 
     def reduce(self, v: Sequence[int]) -> List[int]:
@@ -441,9 +441,10 @@ def _snf_diag_with_row_transform(A_rows: Sequence[Sequence[int]]):
 
 @dataclass
 class Matroid:
-    """A finite matroid represented internally by its bases.
+    """A finite matroid, given by its bases.
 
-    Users should prefer the classmethods:
+    To make a matroid, use one of the following, or a function such as
+    matroid_from_matrix:
         - Matroid.from_bases
         - Matroid.from_nonbases
         - Matroid.from_circuits
@@ -524,7 +525,7 @@ class Matroid:
 
     @classmethod
     def from_bases(cls, ground: Iterable[Element], bases: Iterable[Iterable[Element]],
-                   name: Optional[str] = None, check: bool = True) -> "Matroid":
+                   name: Optional[str] = None, check: bool = True) -> Matroid:
         """The matroid with the given bases.  With check=True (the default)
         the basis-exchange axiom is verified, and a ValueError explains the
         failure if the family is not the set of bases of a matroid."""
@@ -539,7 +540,7 @@ class Matroid:
         rank: int,
         name: Optional[str] = None,
         check: bool = True,
-    ) -> "Matroid":
+    ) -> Matroid:
         """The matroid of the given rank whose dependent r-subsets are the
         given nonbases.  With check=True (the default) the input is verified
         to define a matroid."""
@@ -566,7 +567,7 @@ class Matroid:
         rank: Optional[int] = None,
         name: Optional[str] = None,
         check: bool = True,
-    ) -> "Matroid":
+    ) -> Matroid:
         """The matroid with the given circuits.  List all of them, or give the
         rank; then the spanning circuits (those with rank + 1 elements) may be
         left out.  With check=True (the default) the result is verified to be
@@ -621,7 +622,7 @@ class Matroid:
         hyperplanes: Iterable[Iterable[Element]],
         name: Optional[str] = None,
         check: bool = True,
-    ) -> "Matroid":
+    ) -> Matroid:
         """The matroid with the given hyperplanes (all of them).  With
         check=True (the default) the result is verified to be a matroid with
         exactly these hyperplanes."""
@@ -715,7 +716,7 @@ class Matroid:
                     return S, B
         return None
 
-    def _checked(self, what: str) -> "Matroid":
+    def _checked(self, what: str) -> Matroid:
         bad = self._exchange_failure() if self.rank_M else None
         if bad is not None:
             S, B = bad
@@ -730,6 +731,7 @@ class Matroid:
 
     @property
     def rank_M(self) -> int:
+        """The rank of the matroid."""
         return len(self.bases[0])
 
     def rank(self, subset: Iterable[Element]) -> int:
@@ -1022,14 +1024,15 @@ class FoundationBackend(Protocol):
     """The interface of a method for computing foundations; see register_backend."""
     name: str
 
-    def compute(self, M: Matroid) -> "RawFoundation":
+    def compute(self, M: Matroid) -> RawFoundation:
+        """The foundation of M, as a RawFoundation."""
         ...
 
 
-_BACKENDS: Dict[str, "FoundationBackend"] = {}
+_BACKENDS: Dict[str, FoundationBackend] = {}
 
 
-def register_backend(name: str, backend: "FoundationBackend") -> None:
+def register_backend(name: str, backend: FoundationBackend) -> None:
     """Register a foundation backend under a name."""
     _BACKENDS[name] = backend
 
@@ -1144,7 +1147,9 @@ class IncidenceBackendImpl:
     """The hyperplane-incidence presentation of Baker--Jin--Lorscheid."""
     name = "incidence"
 
-    def compute(self, M: Matroid, t1_mode: str = "reduced") -> "RawFoundation":
+    def compute(self, M: Matroid, t1_mode: str = "reduced") -> RawFoundation:
+        """The foundation of M.  t1_mode is "reduced" for a smaller set of the
+        relations (T1), or "full" for all of them; see foundation."""
         if t1_mode not in ("reduced", "full"):
             raise ValueError("t1_mode must be 'reduced' or 'full'")
         hyperplanes, edges = _hyperplane_incidence_edges(M)
@@ -1433,7 +1438,7 @@ class RawFoundation:
     multiplicative_relation_rows: Optional[List[List[int]]]
     raw_fundamental_pairs: List[Tuple[SparseWord, SparseWord]]
     _smith_cache: Optional[Dict[str, object]] = field(default=None, init=False, repr=False)
-    _canonical_cache: Optional["CanonicalFoundation"] = field(default=None, init=False, repr=False)
+    _canonical_cache: Optional[CanonicalFoundation] = field(default=None, init=False, repr=False)
     _sparse_rows: Optional[List[Dict[int, int]]] = field(default=None, init=False, repr=False)
     pencil_flats: Optional[List[Flat]] = field(default=None, init=False, repr=False)
     raw_pair_provenance: Optional[List[Tuple[int, Tuple[int, int, int, int]]]] = field(default=None, init=False, repr=False)
@@ -1622,7 +1627,7 @@ class RawFoundation:
     # Canonical / pretty layer
     # --------------------
 
-    def canonical(self) -> "CanonicalFoundation":
+    def canonical(self) -> CanonicalFoundation:
         """The simplified form (a CanonicalFoundation)."""
         return canonical_foundation(self)
 
@@ -1673,7 +1678,9 @@ class SmithCokernelGroup:
 
     @classmethod
     def from_sparse_relations(cls, num_generators: int, sparse_cols: Sequence[Dict[int, int]],
-                              torsion_prefix: str = "t", free_prefix: str = "z") -> "SmithCokernelGroup":
+                              torsion_prefix: str = "t", free_prefix: str = "z") -> SmithCokernelGroup:
+        """The group with num_generators generators, in which each of the given
+        words, a dictionary {generator: exponent}, equals 1."""
         obj = cls.__new__(cls)
         obj._setup(num_generators, sparse_cols, torsion_prefix, free_prefix)
         return obj
@@ -1719,6 +1726,7 @@ class SmithCokernelGroup:
         self._set_rows(tors, free)
 
     def one(self) -> Tuple[int, ...]:
+        """The neutral element, in coordinates."""
         return (0,) * (self.ntors + self.free_rank)
 
     def project_items(self, items: Sequence[Tuple[int, int]]) -> Tuple[int, ...]:
@@ -1745,22 +1753,27 @@ class SmithCokernelGroup:
         return self.project_items([(i, int(c)) for i, c in enumerate(word) if c])
 
     def add(self, a: Tuple[int, ...], b: Tuple[int, ...]) -> Tuple[int, ...]:
+        """The product of two elements (the group is written additively inside)."""
         tors = [(a[i] + b[i]) % self.torsion_moduli[i] for i in range(self.ntors)]
         free = [a[self.ntors + i] + b[self.ntors + i] for i in range(self.free_rank)]
         return tuple(tors + free)
 
     def neg(self, a: Tuple[int, ...]) -> Tuple[int, ...]:
+        """The inverse of an element; the same as inv."""
         tors = [(-a[i]) % self.torsion_moduli[i] for i in range(self.ntors)]
         free = [-a[self.ntors + i] for i in range(self.free_rank)]
         return tuple(tors + free)
 
     def sub(self, a: Tuple[int, ...], b: Tuple[int, ...]) -> Tuple[int, ...]:
+        """The quotient of two elements."""
         return self.add(a, self.neg(b))
 
     def inv(self, a: Tuple[int, ...]) -> Tuple[int, ...]:
+        """The inverse of an element."""
         return self.neg(a)
 
     def format_group(self, ascii_only: bool = False) -> str:
+        """The isomorphism type of the group as text, for example Z/2Z x Z^2."""
         parts = [f"Z/{d}Z" for d in self.torsion_moduli]
         if self.free_rank == 1:
             parts.append("Z")
@@ -1772,6 +1785,7 @@ class SmithCokernelGroup:
         return sep.join(parts)
 
     def element_to_string(self, elt: Tuple[int, ...]) -> str:
+        """An element as a product of powers of the generators."""
         if elt == self.one():
             return "1"
         terms: List[str] = []
@@ -2024,9 +2038,9 @@ def _shorten_basis(ntors: int, r: int, hexagon_orbits, W, tors, budget: int = 50
 
 
 def canonical_foundation(obj: Union[Matroid, RawFoundation], strategy: str = "auto") -> CanonicalFoundation:
-    """Compute the canonical (quotient-level) form of a foundation: unit group
-    in invariant-factor coordinates, epsilon, and fundamental pairs (grouped
-    into hexagons, one representative pair per hexagon).
+    """The foundation of a matroid in simplified form.  The unit group is
+    given in invariant-factor coordinates, and there is one fundamental pair
+    for each hexagon.
 
     The free generators of the unit group are chosen among the fundamental
     elements whenever these contain a basis, so the variables in the
@@ -2104,17 +2118,25 @@ def foundation(
     strategy: str = "auto",
     t1_mode: str = "reduced",
 ) -> RawFoundation:
-    """Compute the foundation of a matroid as a fast raw pasture presentation.
+    """The foundation of a matroid.
 
-    Usage:
-        foundation(M)
+        >>> F = fd.foundation(fd.uniform_matroid(2, 4))
+        >>> print(F)
+        F_1^\u00b1(x, y) / < x + y - 1 >
 
-    or
+    The result F is the presentation that the algorithm works with, but it is
+    printed in simplified form.  F.canonical() is the simplified form itself,
+    and as_pasture(F) the foundation as a pasture.
+
+    Instead of a matroid, one can also give the data that define it:
         foundation(ground=[...], bases=[...])
         foundation(ground=[...], nonbases=[...], rank=...)
         foundation(ground=[...], circuits=[...], rank=...)
         foundation(ground=[...], hyperplanes=[...])
-    """
+
+    Two options are only needed for checking the program: t1_mode="full" uses
+    all relations (T1) instead of a smaller set of them, and strategy is the
+    name of another method, see register_backend."""
     if isinstance(M, RawFoundation):
         return M
 
@@ -2293,7 +2315,7 @@ class _FiniteField:
 _FIELD_CACHE: Dict[int, _FiniteField] = {}
 
 
-def _field(q: Union[int, "Pasture"]) -> _FiniteField:
+def _field(q: Union[int, Pasture]) -> _FiniteField:
     """The model of GF(q) shared by the whole module.  The argument may also
     be the pasture gf(q)."""
     if isinstance(q, Pasture):
@@ -2308,7 +2330,8 @@ def _field(q: Union[int, "Pasture"]) -> _FiniteField:
 
 @dataclass
 class Pasture:
-    """A finitely generated pasture in the (unit group, fundamental pairs) model.
+    """A finitely generated pasture, given by its unit group and its
+    fundamental pairs.  Use the function pasture to make one.
 
     The unit group is represented in invariant-factor coordinates:
         Z/d1 x ... x Z/dt x Z^r.
@@ -2399,6 +2422,7 @@ class Pasture:
 
     @property
     def rank(self) -> int:
+        """The free rank of the unit group; the same as free_rank."""
         return self.free_rank
 
     def one(self) -> PastureElement:
@@ -2554,6 +2578,8 @@ class Pasture:
 
     @property
     def fundamental_elements(self) -> Tuple[PastureElement, ...]:
+        """All units a for which there is a unit b with a + b = 1, in
+        coordinates."""
         return self._fundamental_elements
 
     def fe_generates(self) -> bool:
@@ -2665,7 +2691,7 @@ class Pasture:
     __repr__ = __str__
 
     @classmethod
-    def from_foundation(cls, obj: Union[Matroid, RawFoundation, "CanonicalFoundation"], strategy: str = "auto", name: Optional[str] = None, basis_names: Optional[Sequence[str]] = None) -> "Pasture":
+    def from_foundation(cls, obj: Union[Matroid, RawFoundation, CanonicalFoundation], strategy: str = "auto", name: Optional[str] = None, basis_names: Optional[Sequence[str]] = None) -> Pasture:
         """The foundation as a Pasture object.  (Rarely needed explicitly:
         functions expecting a pasture accept foundations and matroids.)"""
         CF = canonical_foundation(obj, strategy=strategy)
@@ -2684,14 +2710,14 @@ class Pasture:
         P._foundation = CF
         return P
 
-    def _cross_ratio_labels(self) -> Optional["_CrossRatioLabels"]:
+    def _cross_ratio_labels(self) -> Optional[_CrossRatioLabels]:
         """Which elements are which cross-ratios, if this is known."""
         if self._labels is None and self._foundation is not None:
             self._labels = _CrossRatioLabels.of_foundation(self._foundation)
         return self._labels
 
 
-def as_pasture(X) -> "Pasture":
+def as_pasture(X) -> Pasture:
     """View X as a pasture: a Pasture is returned unchanged; a foundation, or
     a matroid (via its foundation), is converted.  Every function of this
     module that expects a pasture applies this to its arguments."""
@@ -2709,7 +2735,7 @@ def as_pasture(X) -> "Pasture":
     raise TypeError(f"Expected a pasture, a foundation or a matroid; got {type(X).__name__}")
 
 
-def _as_target(Q) -> "Pasture":
+def _as_target(Q) -> Pasture:
     """Like as_pasture, but an integer q stands for the field GF(q)."""
     return gf(Q) if isinstance(Q, int) else as_pasture(Q)
 # ---------------------------------------------------------------------------
@@ -2906,7 +2932,7 @@ def _read_hexagon_rows(hexagons, generators: Sequence[str]) -> Tuple[List[Tuple[
     return pairs, relations, sums, products
 
 
-def presented_pasture(
+def pasture(
     *,
     name: str,
     generators: Sequence[str],
@@ -2916,7 +2942,11 @@ def presented_pasture(
     free_basis_names: Optional[Sequence[str]] = None,
     metadata: Optional[Dict[str, str]] = None,
 ) -> Pasture:
-    """Build a pasture from generators and relations.
+    """Build a pasture from generators and relations, or from its hexagons.
+
+        >>> P = fd.pasture(name="Golden", generators=["x"], additive_relations=["x + x^2 = 1"])
+        >>> print(P)
+        F_1^\u00b1(x) / < x + x^2 - 1 >
 
     The presentation starts from the free F_1^\u00b1-algebra on the given generators,
     quotients the unit group by the supplied multiplicative relations, and then
@@ -3037,9 +3067,7 @@ def presented_pasture(
     return P
 
 
-def pasture(**kwargs) -> Pasture:
-    """Convenience alias for presented_pasture(...)."""
-    return presented_pasture(**kwargs)
+presented_pasture = pasture                         # the original name
 
 
 # ---------------------------------------------------------------------------
@@ -3264,8 +3292,8 @@ class PastureMorphism:
     """A morphism of pastures, given by the images of the generators of the
     unit group of the source."""
 
-    source: "Pasture"
-    target: "Pasture"
+    source: Pasture
+    target: Pasture
     torsion_generator_images: Tuple[PastureElement, ...]
     free_generator_images: Tuple[PastureElement, ...]
 
@@ -3279,7 +3307,7 @@ class PastureMorphism:
                 out = tuple([x + exp * y for x, y in zip(out, img)])
         return Q._reduced(out)
 
-    def compose(self, first: "PastureMorphism") -> "PastureMorphism":
+    def compose(self, first: PastureMorphism) -> PastureMorphism:
         """The composite self o first: first.source -> self.target.
 
         If first.target and self.source are two presentations of the
@@ -3393,7 +3421,7 @@ class PastureMorphism:
 # ---- torsion homomorphisms ----
 
 
-def _torsion_images_of_order_dividing(Q: "Pasture", a: int) -> List[PastureElement]:
+def _torsion_images_of_order_dividing(Q: Pasture, a: int) -> List[PastureElement]:
     """All elements t of the torsion subgroup of Q with a*t = 0."""
     choices: List[List[int]] = []
     for m in Q.torsion_moduli:
@@ -3406,7 +3434,7 @@ def _torsion_images_of_order_dividing(Q: "Pasture", a: int) -> List[PastureEleme
     return out
 
 
-def _apply_torsion_map(P: "Pasture", Q: "Pasture", psi_imgs: Sequence[PastureElement], elt: PastureElement) -> PastureElement:
+def _apply_torsion_map(P: Pasture, Q: Pasture, psi_imgs: Sequence[PastureElement], elt: PastureElement) -> PastureElement:
     """Apply the torsion map given by generator images to a torsion element of P."""
     out = Q.one()
     for i in range(P.ntors):
@@ -3415,7 +3443,7 @@ def _apply_torsion_map(P: "Pasture", Q: "Pasture", psi_imgs: Sequence[PastureEle
     return out
 
 
-def _iter_torsion_homs(P: "Pasture", Q: "Pasture") -> Iterator[Tuple[PastureElement, ...]]:
+def _iter_torsion_homs(P: Pasture, Q: Pasture) -> Iterator[Tuple[PastureElement, ...]]:
     """The homomorphisms T(P) -> T(Q) (as tuples of images of the invariant-
     factor generators of T(P)) sending eps_P to eps_Q, one at a time."""
     for psi in product(*[_torsion_images_of_order_dividing(Q, a) for a in P.torsion_moduli]):
@@ -3448,7 +3476,7 @@ def _primitive_dependency(cols: List[Tuple[int, ...]]) -> Optional[List[int]]:
     return None
 
 
-def _free_part(P: "Pasture", elt: PastureElement) -> Tuple[int, ...]:
+def _free_part(P: Pasture, elt: PastureElement) -> Tuple[int, ...]:
     return tuple(elt[P.ntors:])
 
 
@@ -3502,7 +3530,7 @@ class _FRSData:
         a sublattice of finite index?"""
         return all(d == 1 for d in self.snf_diag)
 
-    def coefficients(self, P: "Pasture", elt: PastureElement) -> Tuple[int, List[int], PastureElement]:
+    def coefficients(self, P: Pasture, elt: PastureElement) -> Tuple[int, List[int], PastureElement]:
         """(c0, cs, tau) with c0 > 0 smallest such that elt^c0 is tau times the
         product of the x_i^cs[i], where tau is a torsion element."""
         if not P.free_rank:
@@ -3515,7 +3543,7 @@ class _FRSData:
         return c0, cs, P.mul(P.pow(elt, c0), P.inv(_combination_element(P, cs, self.lattice)))
 
 
-def _combination_element(P: "Pasture", coeffs: Sequence[int], elts: Sequence[PastureElement]) -> PastureElement:
+def _combination_element(P: Pasture, coeffs: Sequence[int], elts: Sequence[PastureElement]) -> PastureElement:
     out = P.one()
     for c, e in zip(coeffs, elts):
         if c:
@@ -3523,7 +3551,7 @@ def _combination_element(P: "Pasture", coeffs: Sequence[int], elts: Sequence[Pas
     return out
 
 
-def _full_rank_sublattice(P: "Pasture") -> _FRSData:
+def _full_rank_sublattice(P: Pasture) -> _FRSData:
     """Compute the full-rank sublattice data of P (cached on P)."""
     cached = getattr(P, "_frs_cache", None)
     if cached is not None:
@@ -3658,25 +3686,25 @@ def _full_rank_sublattice(P: "Pasture") -> _FRSData:
 # ---- depth-first search and assembly (Algorithms 3 + Section 4.4) ----
 
 
-def _psi_apply(P: "Pasture", Q: "Pasture", psi: Sequence[PastureElement], elt: PastureElement) -> PastureElement:
+def _psi_apply(P: Pasture, Q: Pasture, psi: Sequence[PastureElement], elt: PastureElement) -> PastureElement:
     """Apply psi to a torsion element of P (free part of elt must be 0)."""
     return _apply_torsion_map(P, Q, psi, elt)
 
 
-def _multiplied_fp_set(Q: "Pasture", c0: int, d0: int, cache: Dict) -> Set[PasturePair]:
+def _multiplied_fp_set(Q: Pasture, c0: int, d0: int, cache: Dict) -> Set[PasturePair]:
     key = (c0, d0)
     if key not in cache:
         cache[key] = {(Q.pow(z1, c0), Q.pow(z2, d0)) for (z1, z2) in Q.fundamental_pairs}
     return cache[key]
 
 
-def _check_passes(Q: "Pasture", chk: "_FRSCheck", y_u: PastureElement, y_v: PastureElement, mult_cache: Dict) -> bool:
+def _check_passes(Q: Pasture, chk: _FRSCheck, y_u: PastureElement, y_v: PastureElement, mult_cache: Dict) -> bool:
     if chk.c0 == 1 and chk.d0 == 1:
         return (y_u, y_v) in Q._fundamental_pair_set
     return (y_u, y_v) in _multiplied_fp_set(Q, chk.c0, chk.d0, mult_cache)
 
 
-def _solve_scalar_in_group(Q: "Pasture", d: int, w: PastureElement) -> List[PastureElement]:
+def _solve_scalar_in_group(Q: Pasture, d: int, w: PastureElement) -> List[PastureElement]:
     """All z in Q^x with d*z = w (d > 0)."""
     if d < 0:
         d, w = -d, Q.inv(w)
@@ -3704,8 +3732,8 @@ def _solve_scalar_in_group(Q: "Pasture", d: int, w: PastureElement) -> List[Past
     return out
 
 
-def _iter_lifts(P: "Pasture", Q: "Pasture", frs: "_FRSData", psi: Sequence[PastureElement],
-                ys: Sequence[PastureElement], lift_cap: int = 100000) -> Iterator["PastureMorphism"]:
+def _iter_lifts(P: Pasture, Q: Pasture, frs: _FRSData, psi: Sequence[PastureElement],
+                ys: Sequence[PastureElement], lift_cap: int = 100000) -> Iterator[PastureMorphism]:
     """The group homomorphisms f: P^x -> Q^x with f = psi on torsion and
     f(x_i) = ys[i] for the full-rank sublattice elements x_i, one at a time.
     There can be more than one if the x_i do not form a basis of the free
@@ -3754,7 +3782,7 @@ def _iter_lifts(P: "Pasture", Q: "Pasture", frs: "_FRSData", psi: Sequence[Pastu
         yield PastureMorphism(P, Q, tuple(psi), tuple(H))
 
 
-def _element_colors(P: "Pasture") -> Dict[PastureElement, int]:
+def _element_colors(P: Pasture) -> Dict[PastureElement, int]:
     """An isomorphism-invariant coloring of the fundamental elements, from
     their orders and hexagon types, refined through partners, inverses, and
     products ab = c with a, b, c all fundamental.  Used to prune isomorphism
@@ -3788,14 +3816,14 @@ def _element_colors(P: "Pasture") -> Dict[PastureElement, int]:
     return color
 
 
-def _pair_colors(P: "Pasture", color: Dict[PastureElement, int], x: PastureElement, y: PastureElement) -> Tuple:
+def _pair_colors(P: Pasture, color: Dict[PastureElement, int], x: PastureElement, y: PastureElement) -> Tuple:
     """The colors of +-xy and +-x/y (None if not fundamental): an invariant of
     the ordered pair (x, y) under isomorphisms."""
     a, b = P.mul(x, y), P.mul(x, P.inv(y))
     return color.get(a), color.get(P.mul(a, P.epsilon)), color.get(b), color.get(P.mul(b, P.epsilon))
 
 
-def _is_sign_hyperfield(Q: "Pasture") -> bool:
+def _is_sign_hyperfield(Q: Pasture) -> bool:
     return Q._sign_only() and Q.free_rank == 0 and set(Q.fundamental_pairs) == {((0,), (0,)), ((0,), (1,)), ((1,), (0,))}
 
 
@@ -3807,7 +3835,7 @@ def _is_sign_hyperfield(Q: "Pasture") -> bool:
 _Fixed = Sequence[Tuple[PastureElement, PastureElement]]
 
 
-def _sign_variables(P: "Pasture") -> Tuple[Dict[int, int], Callable[[PastureElement], int]]:
+def _sign_variables(P: Pasture) -> Tuple[Dict[int, int], Callable[[PastureElement], int]]:
     """The generators of P^x whose sign can be -1, numbered, and the function
     which writes the sign of an element as a linear form over GF(2) in them."""
     usable = ([i for i in range(P.ntors) if P.torsion_moduli[i] % 2 == 0]
@@ -3816,7 +3844,7 @@ def _sign_variables(P: "Pasture") -> Tuple[Dict[int, int], Callable[[PastureElem
     return var, lambda x: sum(1 << k for i, k in var.items() if x[i] % 2)
 
 
-def _sign_systems(P: "Pasture", fixed: _Fixed = ()) -> Iterator[List[Tuple[int, int, int]]]:
+def _sign_systems(P: Pasture, fixed: _Fixed = ()) -> Iterator[List[Tuple[int, int, int]]]:
     """The morphisms from P to the sign hyperfield, as a disjoint union of
     solution sets of linear systems over GF(2).
 
@@ -3888,7 +3916,7 @@ def _sign_systems(P: "Pasture", fixed: _Fixed = ()) -> Iterator[List[Tuple[int, 
             stack.append((pos, todo[1:]))
 
 
-def _iter_sign_morphisms(P: "Pasture", Q: "Pasture", fixed: _Fixed = ()) -> Iterator["PastureMorphism"]:
+def _iter_sign_morphisms(P: Pasture, Q: Pasture, fixed: _Fixed = ()) -> Iterator[PastureMorphism]:
     """The morphisms from P to the sign hyperfield Q; see _sign_systems."""
     var, _form = _sign_variables(P)
     nt = P.ntors
@@ -3903,14 +3931,14 @@ def _iter_sign_morphisms(P: "Pasture", Q: "Pasture", fixed: _Fixed = ()) -> Iter
             yield PastureMorphism(P, Q, tuple(imgs[:nt]), tuple(imgs[nt:]))
 
 
-def _count_sign_morphisms(P: "Pasture") -> int:
+def _count_sign_morphisms(P: Pasture) -> int:
     """The number of morphisms from P to the sign hyperfield: a consistent
     system of rank k in n variables has 2^(n-k) solutions."""
     n = len(_sign_variables(P)[0])
     return sum(1 << (n - len(system)) for system in _sign_systems(P))
 
 
-def _search_leaves(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed: _Fixed = ()
+def _search_leaves(P: Pasture, Q: Pasture, find_iso: bool = False, fixed: _Fixed = ()
                    ) -> Iterator[Tuple[Tuple[PastureElement, ...], List[PastureElement], List[PastureElement]]]:
     """The depth-first search, for P of positive rank.
 
@@ -4022,8 +4050,8 @@ def _search_leaves(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed: _F
             stack.append(filter_level(l + 1, ys, candidates_for_level(l + 1, ys)))
 
 
-def _iter_general_morphisms(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed: _Fixed = ()
-                            ) -> Iterator["PastureMorphism"]:
+def _iter_general_morphisms(P: Pasture, Q: Pasture, find_iso: bool = False, fixed: _Fixed = ()
+                            ) -> Iterator[PastureMorphism]:
     """The morphisms P -> Q, for P generated by its fundamental elements and
     -1.  Every map is checked before it is returned."""
     def accept(phi: PastureMorphism) -> bool:
@@ -4044,7 +4072,7 @@ def _iter_general_morphisms(P: "Pasture", Q: "Pasture", find_iso: bool = False, 
                     yield phi
 
 
-def _count_general_morphisms(P: "Pasture", Q: "Pasture") -> int:
+def _count_general_morphisms(P: Pasture, Q: Pasture) -> int:
     """|Hom(P, Q)|, for P generated by its fundamental elements and -1.
 
     If the lattice elements x_i of the search form a basis of the free part,
@@ -4059,8 +4087,8 @@ def _count_general_morphisms(P: "Pasture", Q: "Pasture") -> int:
     return sum(1 for _phi in _iter_general_morphisms(P, Q))
 
 
-def _iter_brute_force(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed: _Fixed = (),
-                      guard: int = 2 * 10 ** 6) -> Iterator["PastureMorphism"]:
+def _iter_brute_force(P: Pasture, Q: Pasture, find_iso: bool = False, fixed: _Fixed = (),
+                      guard: int = 2 * 10 ** 6) -> Iterator[PastureMorphism]:
     """Fallback for sources not generated by fundamental elements: direct
     enumeration of all group homomorphisms.  Requires Q finite.  (Not itself
     a generator, so that errors are raised at once.)"""
@@ -4081,7 +4109,7 @@ def _iter_brute_force(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed:
             and all(phi.apply(x) == y for x, y in fixed))
 
 
-def _iter_maps(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed: _Fixed = ()) -> Iterator["PastureMorphism"]:
+def _iter_maps(P: Pasture, Q: Pasture, find_iso: bool = False, fixed: _Fixed = ()) -> Iterator[PastureMorphism]:
     """The morphisms P -> Q (only isomorphisms if find_iso) with the given
     fixed values.  Raises an error at once if the search is not possible."""
     if find_iso:
@@ -4098,8 +4126,8 @@ def _iter_maps(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed: _Fixed
     return _iter_general_morphisms(P, Q, find_iso, fixed)
 
 
-def iter_morphisms(P: "Pasture", Q: "Pasture", *, find_iso: bool = False,
-                   max_results: Optional[int] = None) -> Iterator["PastureMorphism"]:
+def iter_morphisms(P: Pasture, Q: Pasture, *, find_iso: bool = False,
+                   max_results: Optional[int] = None) -> Iterator[PastureMorphism]:
     """The morphisms P -> Q one at a time, in the same order as in the list
     morphisms(P, Q).  Nothing is computed before it is asked for:
 
@@ -4117,8 +4145,8 @@ def iter_morphisms(P: "Pasture", Q: "Pasture", *, find_iso: bool = False,
     return maps if max_results is None else islice(maps, max_results)
 
 
-def morphisms(P: "Pasture", Q: "Pasture", *, find_one: bool = False, find_iso: bool = False,
-              max_results: Optional[int] = None) -> List["PastureMorphism"]:
+def morphisms(P: Pasture, Q: Pasture, *, find_one: bool = False, find_iso: bool = False,
+              max_results: Optional[int] = None) -> List[PastureMorphism]:
     """Compute pasture morphisms P -> Q (the analogue of `morphisms` in the
     Macaulay2 package).
 
@@ -4139,7 +4167,7 @@ def morphisms(P: "Pasture", Q: "Pasture", *, find_one: bool = False, find_iso: b
     return list(islice(maps, limit))
 
 
-def _tensor_factors(P: "Pasture") -> List["Pasture"]:
+def _tensor_factors(P: Pasture) -> List[Pasture]:
     """Pastures P_1, ..., P_n whose tensor product is P, with n > 1 if
     possible.  P must be generated by its fundamental elements and -1.
     (Cached on P.)"""
@@ -4151,7 +4179,7 @@ def _tensor_factors(P: "Pasture") -> List["Pasture"]:
     return cached
 
 
-def num_morphisms(P: "Pasture", Q: "Pasture") -> int:
+def num_morphisms(P: Pasture, Q: Pasture) -> int:
     """|Hom(P, Q)| (exact), without making a list of the morphisms.
 
     If P is a tensor product, then the numbers for the factors are multiplied,
@@ -4174,8 +4202,8 @@ def num_morphisms(P: "Pasture", Q: "Pasture") -> int:
     return out
 
 
-def find_morphisms(P: "Pasture", Q: "Pasture", *, max_results: Optional[int] = None,
-                   find_one: bool = False, find_iso: bool = False, **legacy) -> List["PastureMorphism"]:
+def find_morphisms(P: Pasture, Q: Pasture, *, max_results: Optional[int] = None,
+                   find_one: bool = False, find_iso: bool = False, **legacy) -> List[PastureMorphism]:
     """Backward-compatible alias for morphisms(...).
 
     The legacy keyword arguments `search_bound` and `include_products` of the
@@ -4188,28 +4216,28 @@ def find_morphisms(P: "Pasture", Q: "Pasture", *, max_results: Optional[int] = N
     return morphisms(P, Q, find_one=find_one, find_iso=find_iso, max_results=max_results)
 
 
-def has_morphism(P: "Pasture", Q: "Pasture", **legacy) -> bool:
+def has_morphism(P: Pasture, Q: Pasture, **legacy) -> bool:
     """Is there a pasture morphism P -> Q?  (Exact decision.)"""
     legacy.pop("search_bound", None)
     legacy.pop("include_products", None)
     return next(iter_morphisms(P, Q), None) is not None
 
 
-def are_isomorphic(P: "Pasture", Q: "Pasture", **legacy) -> bool:
+def are_isomorphic(P: Pasture, Q: Pasture, **legacy) -> bool:
     """Are P and Q isomorphic as pastures?  (Exact decision.)"""
     legacy.pop("search_bound", None)
     legacy.pop("include_products", None)
     return next(iter_morphisms(P, Q, find_iso=True), None) is not None
 
 
-def is_representable(M: Union[Matroid, RawFoundation, "Pasture"], Q: Union["Pasture", int]) -> bool:
+def is_representable(M: Union[Matroid, RawFoundation, Pasture], Q: Union[Pasture, int]) -> bool:
     """Is the matroid M representable over the pasture Q (or over GF(q), if Q
     is an integer q)?  Equivalently, is there a morphism from its foundation
     to Q?"""
     return has_morphism(M, Q)
 
 
-def is_orientable(M: Union[Matroid, RawFoundation, "Pasture"]) -> bool:
+def is_orientable(M: Union[Matroid, RawFoundation, Pasture]) -> bool:
     """Is the matroid orientable, i.e. representable over the sign hyperfield?"""
     return has_morphism(M, sign())
 
@@ -4247,7 +4275,7 @@ def _latex_power(base: str, exp: int) -> str:
     return f"{base}^{{{exp}}}"
 
 
-def _pasture_element_latex(P: "Pasture", elt) -> str:
+def _pasture_element_latex(P: Pasture, elt) -> str:
     """LaTeX for a single element of P^x."""
     if isinstance(elt, str):
         return elt
@@ -4271,7 +4299,7 @@ def _pasture_element_latex(P: "Pasture", elt) -> str:
     return mon
 
 
-def _pasture_pair_latex(P: "Pasture", pair: PasturePair) -> str:
+def _pasture_pair_latex(P: Pasture, pair: PasturePair) -> str:
     a, b = pair
     return f"\\left({_pasture_element_latex(P, a)},\\ {_pasture_element_latex(P, b)}\\right)"
 
@@ -4289,7 +4317,7 @@ def _pasture_group_latex(P) -> str:
     return " \\oplus ".join(parts) if parts else "\\{1\\}"
 
 
-def _pasture_display_pairs_of(P: "Pasture", h) -> PasturePair:
+def _pasture_display_pairs_of(P: Pasture, h) -> PasturePair:
     """The nicest ordered pair of a hexagon: a pair (a, a) with a != 1 if
     there is one, and otherwise small, preferably positive exponents."""
     t = P.ntors
@@ -4306,12 +4334,12 @@ def _pasture_display_pairs_of(P: "Pasture", h) -> PasturePair:
     return min(h, key=score)
 
 
-def _pasture_display_pairs(P: "Pasture") -> List[PasturePair]:
+def _pasture_display_pairs(P: Pasture) -> List[PasturePair]:
     """One representative ordered pair per hexagon, for display."""
     return [_pasture_display_pairs_of(P, h) for h in P.hexagons]
 
 
-def _presentation_parts(P: "Pasture"):
+def _presentation_parts(P: Pasture):
     """The data behind every printed presentation of P:
     (base, generator names, multiplicative relations, additive relations).
     base is 2 if -1 = 1 in P (so that P is an F_2-algebra) and 1 otherwise;
@@ -4360,7 +4388,7 @@ def _latex_visible_len(s: str) -> int:
     return len(t)
 
 
-def _pasture_presentation_latex(P: "Pasture", multiline: Optional[bool] = None, line_budget: int = 95) -> str:
+def _pasture_presentation_latex(P: Pasture, multiline: Optional[bool] = None, line_budget: int = 95) -> str:
     """A typeset presentation of the pasture: the same generators and
     relations as Pasture.presentation."""
     base, gens, mult, pairs = _presentation_parts(P)
@@ -4402,17 +4430,17 @@ def _pasture_presentation_latex(P: "Pasture", multiline: Optional[bool] = None, 
 _HEX_TYPE_LABELS = {"F3": "\\mathbb{F}_3", "D": "\\mathbb{D}", "H": "\\mathbb{H}", "U": "\\mathbb{U}"}
 
 
-def _hexagon_type(P: "Pasture", h) -> str:
+def _hexagon_type(P: Pasture, h) -> str:
     """The type of a hexagon, by its number of ordered pairs: 6 for U, 3 for
     D (a + a = 1), 2 for H (a + 1/a = 1), and 1 for F_3 (a = -1, a + a = 1)."""
     return {1: "F3", 2: "H", 3: "D"}.get(len(h), "U")
 
 
-def _hexagon_types(P: "Pasture") -> List[str]:
+def _hexagon_types(P: Pasture) -> List[str]:
     return [_hexagon_type(P, h) for h in P.hexagons]
 
 
-def _pasture_hexagon_table_html(P: "Pasture", max_rows: int = 30, provenance: Optional[List[str]] = None) -> str:
+def _pasture_hexagon_table_html(P: Pasture, max_rows: int = 30, provenance: Optional[List[str]] = None) -> str:
     if not P.hexagons:
         return "<i>no hexagons (no fundamental pairs)</i>"
     disp = _pasture_display_pairs(P)
@@ -4438,7 +4466,7 @@ def _pasture_hexagon_table_html(P: "Pasture", max_rows: int = 30, provenance: Op
     return "<table style='border-collapse:collapse'>" + head + "".join(rows) + "</table>"
 
 
-def _cf_provenance_column(cf: "CanonicalFoundation") -> Optional[List[str]]:
+def _cf_provenance_column(cf: CanonicalFoundation) -> Optional[List[str]]:
     """Compact per-hexagon provenance strings for the display table."""
     if cf.hexagon_sources is None or cf.raw.raw_pair_provenance is None:
         return None
@@ -4453,7 +4481,7 @@ def _cf_provenance_column(cf: "CanonicalFoundation") -> Optional[List[str]]:
     return out
 
 
-def _pasture_latex(self: "Pasture", multiline: Optional[bool] = None) -> str:
+def _pasture_latex(self: Pasture, multiline: Optional[bool] = None) -> str:
     """Paper-ready LaTeX for the pasture presentation (no surrounding $).
     With multiline=None (the default), long relation lists are broken over
     several lines using an aligned environment."""
@@ -4472,7 +4500,7 @@ def _wrap_math_html(latex: str) -> str:
     return "\\(\\displaystyle " + latex + "\\)"
 
 
-def _presentation_card(P: "Pasture", name_it: bool = True) -> str:
+def _presentation_card(P: Pasture, name_it: bool = True) -> str:
     """The presentation line of a display card, with the name of the pasture
     if it is recognized quickly."""
     if len(P.hexagons) > _DISPLAY_HEXAGON_LIMIT:
@@ -4486,13 +4514,13 @@ def _presentation_card(P: "Pasture", name_it: bool = True) -> str:
     return out + "<br>"
 
 
-def _pasture_repr_latex(self: "Pasture") -> Optional[str]:
+def _pasture_repr_latex(self: Pasture) -> Optional[str]:
     if len(self.hexagons) > _DISPLAY_HEXAGON_LIMIT:
         return None
     return _wrap_math(_pasture_presentation_latex(self))
 
 
-def _pasture_repr_html(self: "Pasture") -> str:
+def _pasture_repr_html(self: Pasture) -> str:
     parts = [f"<div style='line-height:1.6;overflow-x:auto'><b>Pasture</b> <tt>{self.name}</tt><br>"]
     parts.append(f"unit group: \\({_pasture_group_latex(self)}\\) &nbsp;&middot;&nbsp; "
                  f"{len(self.hexagons)} hexagon{'s' if len(self.hexagons) != 1 else ''}<br>")
@@ -4511,20 +4539,20 @@ Pasture._repr_html_ = _pasture_repr_html
 # ---- canonical foundations ----
 
 
-def _cf_as_pasture(cf: "CanonicalFoundation") -> "Pasture":
+def _cf_as_pasture(cf: CanonicalFoundation) -> Pasture:
     return as_pasture(cf)
 
 
-def _cf_latex(self: "CanonicalFoundation", multiline: Optional[bool] = None) -> str:
+def _cf_latex(self: CanonicalFoundation, multiline: Optional[bool] = None) -> str:
     """The presentation in LaTeX, without dollar signs."""
     return _pasture_presentation_latex(_cf_as_pasture(self), multiline=multiline)
 
 
-def _cf_repr_latex(self: "CanonicalFoundation") -> Optional[str]:
+def _cf_repr_latex(self: CanonicalFoundation) -> Optional[str]:
     return _pasture_repr_latex(as_pasture(self))
 
 
-def _cf_repr_html(self: "CanonicalFoundation") -> str:
+def _cf_repr_html(self: CanonicalFoundation) -> str:
     P = _cf_as_pasture(self)
     title = self.raw.matroid.name or str(self.raw.matroid)
     parts = [f"<div style='line-height:1.6;overflow-x:auto'><b>Foundation of</b> <tt>{title}</tt><br>"]
@@ -4548,17 +4576,17 @@ _DISPLAY_SIZE_LIMIT = 6000    # generators above this: summary only, nothing com
 _DISPLAY_HEXAGON_LIMIT = 40   # hexagons above this: no full presentation in displays
 
 
-def _raw_small_enough(F: "RawFoundation") -> bool:
+def _raw_small_enough(F: RawFoundation) -> bool:
     return F._canonical_cache is not None or len(F.generators) <= _DISPLAY_SIZE_LIMIT
 
 
-def _raw_repr_latex(self: "RawFoundation") -> Optional[str]:
+def _raw_repr_latex(self: RawFoundation) -> Optional[str]:
     if _raw_small_enough(self):
         return _cf_repr_latex(self.canonical())
     return None
 
 
-def _raw_repr_html(self: "RawFoundation") -> str:
+def _raw_repr_html(self: RawFoundation) -> str:
     title = self.matroid.name or str(self.matroid)
     mode = getattr(self, "t1_mode", "reduced")
     parts = [f"<div style='line-height:1.6;overflow-x:auto'><b>Foundation of</b> <tt>{title}</tt> "
@@ -4592,7 +4620,7 @@ RawFoundation._repr_html_ = _raw_repr_html
 # ---- morphisms ----
 
 
-def _morphism_latex(self: "PastureMorphism") -> str:
+def _morphism_latex(self: PastureMorphism) -> str:
     """The images of the generators in LaTeX."""
     P, Q = self.source, self.target
     sign_only = P._sign_only()
@@ -4607,11 +4635,11 @@ def _morphism_latex(self: "PastureMorphism") -> str:
     return ",\\ ".join(bits)
 
 
-def _morphism_repr_latex(self: "PastureMorphism") -> str:
+def _morphism_repr_latex(self: PastureMorphism) -> str:
     return "$" + _morphism_latex(self) + "$"
 
 
-def _morphism_repr_html(self: "PastureMorphism") -> str:
+def _morphism_repr_html(self: PastureMorphism) -> str:
     return (f"<div><b>Pasture morphism</b> <tt>{self.source.name}</tt> \\(\\to\\) "
             f"<tt>{self.target.name}</tt>: &nbsp; \\({_morphism_latex(self)}\\)</div>")
 
@@ -4624,7 +4652,7 @@ PastureMorphism._repr_html_ = _morphism_repr_html
 # ---- matroids ----
 
 
-def _matroid_repr_html(self: "Matroid") -> str:
+def _matroid_repr_html(self: Matroid) -> str:
     nm = self.name or "(unnamed)"
     return (f"<div><b>Matroid</b> <tt>{nm}</tt>: rank {self.rank_M}, "
             f"{len(self.ground)} elements, {len(self.bases)} bases</div>")
@@ -4668,7 +4696,7 @@ def _fmt_flat(F: Flat) -> str:
     return "{" + ", ".join(str(e) for e in sorted(F, key=_natural_key)) + "}"
 
 
-def _raw_describe_hyperplanes(self: "RawFoundation") -> str:
+def _raw_describe_hyperplanes(self: RawFoundation) -> str:
     """A dictionary of the hyperplanes: 'H0 = {...}', matching the labels
     used in generator metadata, hexagon provenance, and cross-ratios."""
     lines = [f"Hyperplanes of {self.matroid.name or str(self.matroid)}:"]
@@ -4677,7 +4705,7 @@ def _raw_describe_hyperplanes(self: "RawFoundation") -> str:
     return "\n".join(lines)
 
 
-def _raw_hyperplane_dict(self: "RawFoundation") -> Dict[str, Flat]:
+def _raw_hyperplane_dict(self: RawFoundation) -> Dict[str, Flat]:
     """The hyperplanes by label."""
     return {f"H{i}": H for i, H in enumerate(self.hyperplanes)}
 
@@ -4696,7 +4724,7 @@ def _cr_text(quad: Tuple[int, int, int, int]) -> str:
     return f"cr(H{a},H{b};H{c},H{d})"
 
 
-def _cf_hexagon_provenance(self: "CanonicalFoundation", i: int) -> List[Dict[str, object]]:
+def _cf_hexagon_provenance(self: CanonicalFoundation, i: int) -> List[Dict[str, object]]:
     """Provenance of hexagon i: the list of modular quadruples whose
     cross-ratio pairs project into this hexagon.  Each entry is a dict with
     keys 'flat' (the corank-2 flat), 'hyperplanes' (the four indices),
@@ -4718,7 +4746,7 @@ def _cf_hexagon_provenance(self: "CanonicalFoundation", i: int) -> List[Dict[str
     return out
 
 
-def _cf_describe_hexagon(self: "CanonicalFoundation", i: int, max_quadruples: int = 6) -> str:
+def _cf_describe_hexagon(self: CanonicalFoundation, i: int, max_quadruples: int = 6) -> str:
     """The modular quadruples of hyperplanes that give the i-th hexagon."""
     P = _cf_as_pasture(self)
     h = P.hexagons[i]
@@ -4740,7 +4768,7 @@ def _cf_describe_hexagon(self: "CanonicalFoundation", i: int, max_quadruples: in
     return "\n".join(lines)
 
 
-def _cf_describe_hexagons(self: "CanonicalFoundation", max_quadruples: int = 3) -> str:
+def _cf_describe_hexagons(self: CanonicalFoundation, max_quadruples: int = 3) -> str:
     """describe_hexagon for all hexagons."""
     return "\n\n".join(self.describe_hexagon(i, max_quadruples=max_quadruples)
                        for i in range(len(self.representative_pairs)))
@@ -4751,17 +4779,17 @@ CanonicalFoundation.describe_hexagon = _cf_describe_hexagon
 CanonicalFoundation.describe_hexagons = _cf_describe_hexagons
 
 
-def _raw_hexagon_provenance(self: "RawFoundation", i: int):
+def _raw_hexagon_provenance(self: RawFoundation, i: int):
     """The data of describe_hexagon, as dictionaries."""
     return self.canonical().hexagon_provenance(i)
 
 
-def _raw_describe_hexagon(self: "RawFoundation", i: int, max_quadruples: int = 6) -> str:
+def _raw_describe_hexagon(self: RawFoundation, i: int, max_quadruples: int = 6) -> str:
     """The modular quadruples of hyperplanes that give the i-th hexagon."""
     return self.canonical().describe_hexagon(i, max_quadruples=max_quadruples)
 
 
-def _raw_describe_hexagons(self: "RawFoundation", max_quadruples: int = 3) -> str:
+def _raw_describe_hexagons(self: RawFoundation, max_quadruples: int = 3) -> str:
     """describe_hexagon for all hexagons."""
     return self.canonical().describe_hexagons(max_quadruples=max_quadruples)
 
@@ -4774,7 +4802,7 @@ RawFoundation.describe_hexagons = _raw_describe_hexagons
 # ---- the variable dictionary: SNF generators as products of cross-ratios ----
 
 
-def _cf_tagged_cross_ratios(self: "CanonicalFoundation"):
+def _cf_tagged_cross_ratios(self: CanonicalFoundation):
     """All cross-ratio elements with provenance tags, deduplicated by group
     element (first tag wins).  Each entry: (element, tag) where tag is
     (quad, slot) with slot 0 for u = cr(Ha,Hb;Hc,Hd) and slot 1 for
@@ -4848,7 +4876,7 @@ def _solve_integer_combination(cols: List[Tuple[int, ...]], moduli: Sequence[int
     return x
 
 
-def _cf_variable_expressions(self: "CanonicalFoundation"):
+def _cf_variable_expressions(self: CanonicalFoundation):
     """Express each free generator of the unit group as a product of tagged
     cross-ratios (of modular quadruples) times a torsion element.
 
@@ -4932,13 +4960,13 @@ def _cf_variable_expressions(self: "CanonicalFoundation"):
     return out
 
 
-def _g_scale(G: "SmithCokernelGroup", e: Tuple[int, ...], c: int) -> Tuple[int, ...]:
+def _g_scale(G: SmithCokernelGroup, e: Tuple[int, ...], c: int) -> Tuple[int, ...]:
     tors = [(e[i] * c) % G.torsion_moduli[i] for i in range(G.ntors)]
     fr = [e[G.ntors + i] * c for i in range(G.free_rank)]
     return tuple(tors + fr)
 
 
-def _residual_text(G: "SmithCokernelGroup", residual: Tuple[int, ...]) -> str:
+def _residual_text(G: SmithCokernelGroup, residual: Tuple[int, ...]) -> str:
     if residual == G.one():
         return ""
     if G.torsion_moduli == [2] and residual[:1] == (1,):
@@ -4946,7 +4974,7 @@ def _residual_text(G: "SmithCokernelGroup", residual: Tuple[int, ...]) -> str:
     return "[" + G.element_to_string(residual) + "]"
 
 
-def _cf_describe_variables(self: "CanonicalFoundation") -> str:
+def _cf_describe_variables(self: CanonicalFoundation) -> str:
     """Human-readable dictionary: each unit-group generator as a product of
     cross-ratios of modular quadruples, with the hyperplanes spelled out."""
     G = self.unit_group
@@ -5024,7 +5052,7 @@ class _CrossRatioLabels:
     entries: List[Tuple[Tuple[Flat, ...], PastureElement, PastureElement]]
 
     @classmethod
-    def of_foundation(cls, CF: "CanonicalFoundation") -> Optional["_CrossRatioLabels"]:
+    def of_foundation(cls, CF: CanonicalFoundation) -> Optional[_CrossRatioLabels]:
         raw, G = CF.raw, CF.unit_group
         if CF.hexagon_sources is None or raw.raw_pair_provenance is None:
             return None
@@ -5036,13 +5064,13 @@ class _CrossRatioLabels:
         return cls(raw.matroid, entries)
 
 
-def _composite(g: "PastureMorphism", f: "PastureMorphism") -> "PastureMorphism":
+def _composite(g: PastureMorphism, f: PastureMorphism) -> PastureMorphism:
     """g o f, for morphisms with f.target and g.source in the same coordinates."""
     return PastureMorphism(f.source, g.target, tuple(map(g.apply, f.torsion_generator_images)),
                            tuple(map(g.apply, f.free_generator_images)))
 
 
-def _identification(P: "Pasture", S: "Pasture") -> Optional["PastureMorphism"]:
+def _identification(P: Pasture, S: Pasture) -> Optional[PastureMorphism]:
     """The isomorphism P -> S to use when P and S stand for the same pasture.
 
     For two presentations of the foundation of one labeled matroid it is the
@@ -5064,7 +5092,7 @@ def _identification(P: "Pasture", S: "Pasture") -> Optional["PastureMorphism"]:
     return PastureMorphism(P, S, unit[:P.ntors], unit[P.ntors:])
 
 
-def _labeled_isomorphism(P: "Pasture", S: "Pasture") -> "PastureMorphism":
+def _labeled_isomorphism(P: Pasture, S: Pasture) -> PastureMorphism:
     """The isomorphism P -> S preserving cross-ratios, for two presentations of
     the foundation of the same labeled matroid."""
     CP, CS = P._foundation, S._foundation
@@ -5094,7 +5122,7 @@ def _labeled_isomorphism(P: "Pasture", S: "Pasture") -> "PastureMorphism":
     return theta
 
 
-def _on_foundation(phi: "PastureMorphism", CF: "CanonicalFoundation") -> "PastureMorphism":
+def _on_foundation(phi: PastureMorphism, CF: CanonicalFoundation) -> PastureMorphism:
     """phi: F_M -> Q in the coordinates of CF, another presentation of F_M."""
     labels = phi.source._cross_ratio_labels()
     if labels is None:
@@ -5107,7 +5135,7 @@ def _on_foundation(phi: "PastureMorphism", CF: "CanonicalFoundation") -> "Pastur
     return _composite(phi, _identification(as_pasture(CF), phi.source))
 
 
-def _foundation_and_morphism(F, phi: "PastureMorphism") -> Tuple["CanonicalFoundation", "PastureMorphism"]:
+def _foundation_and_morphism(F, phi: PastureMorphism) -> Tuple[CanonicalFoundation, PastureMorphism]:
     """The presentation of the foundation to use for reconstructing the
     representation given by phi, and phi in its coordinates."""
     CF = canonical_foundation(F)
@@ -5129,7 +5157,7 @@ def _cross_ratio_columns(M: Matroid, quad: Sequence[Flat]) -> Tuple[Tuple[Elemen
     return tuple(J), [next(e for e in M.ground if e in H and e not in L) for H in quad]
 
 
-def _incidence_values(CF: "CanonicalFoundation", phi: "PastureMorphism"):
+def _incidence_values(CF: CanonicalFoundation, phi: PastureMorphism):
     """The matrix Z of morphism images of the incidence variables:
     Z[h][e] = phi(x_{H_h, e}) for e not in H_h (with forest entries = 1),
     as elements of the target pasture; None encodes the zero entries."""
@@ -5153,7 +5181,7 @@ def _incidence_values(CF: "CanonicalFoundation", phi: "PastureMorphism"):
     return Z
 
 
-def _gf_element_of(FF: "_FiniteField", k: int, elt: PastureElement):
+def _gf_element_of(FF: _FiniteField, k: int, elt: PastureElement):
     return FF.exp_to_elem[elt[0] * k % (FF.q - 1)] if elt else FF.one
 
 
@@ -5272,7 +5300,7 @@ class Representation:
         return True
 
 
-def _field_of_target(Q: "Pasture") -> Tuple["_FiniteField", int]:
+def _field_of_target(Q: Pasture) -> Tuple[_FiniteField, int]:
     """The field GF(q) underlying a pasture isomorphic to it, and an exponent
     k such that the generator of Q^x corresponds to g^k in this module's model
     of GF(q).  (k = 1 for gf(q); pastures saved by older versions may use
@@ -5288,8 +5316,8 @@ def _field_of_target(Q: "Pasture") -> Tuple["_FiniteField", int]:
     raise ValueError("The target of the morphism is not a finite field; use a morphism to gf(q).")
 
 
-def representation_from_morphism(F: Union[Matroid, RawFoundation, "CanonicalFoundation"],
-                                 phi: "PastureMorphism", verify: bool = True) -> Representation:
+def representation_from_morphism(F: Union[Matroid, RawFoundation, CanonicalFoundation],
+                                 phi: PastureMorphism, verify: bool = True) -> Representation:
     """The GF(q)-representation of M, as a matrix, given by a morphism
     phi: F_M -> GF(q) such as one of morphisms(M, q).
 
@@ -5329,7 +5357,7 @@ def representation_from_morphism(F: Union[Matroid, RawFoundation, "CanonicalFoun
     return rep
 
 
-def representations(M: Union[Matroid, RawFoundation, "CanonicalFoundation"], q: Union[int, "Pasture"],
+def representations(M: Union[Matroid, RawFoundation, CanonicalFoundation], q: Union[int, Pasture],
                     max_results: Optional[int] = None, verify: bool = True) -> List[Representation]:
     """All rescaling classes of GF(q)-representations of M, as explicit
     matrices (one representative per class)."""
@@ -5469,11 +5497,11 @@ class Chirotope:
         return True
 
 
-def _sign_value(Q: "Pasture", elt: PastureElement) -> int:
+def _sign_value(Q: Pasture, elt: PastureElement) -> int:
     return -1 if (Q.ntors and elt[0] % 2 == 1) else 1
 
 
-def _chirotope_data(CF: "CanonicalFoundation", phi: "PastureMorphism"):
+def _chirotope_data(CF: CanonicalFoundation, phi: PastureMorphism):
     raw = CF.raw
     M = raw.matroid
     Q = phi.target
@@ -5520,7 +5548,7 @@ def _propagate_chirotope(M: Matroid, hyp_index, s) -> Dict[Tuple, int]:
     return signs
 
 
-def _chirotope_exchange_consistent(ch: "Chirotope") -> bool:
+def _chirotope_exchange_consistent(ch: Chirotope) -> bool:
     M = ch.matroid
     if not ch.morphism:
         return True
@@ -5536,8 +5564,8 @@ def _chirotope_exchange_consistent(ch: "Chirotope") -> bool:
     return signs == ch.signs
 
 
-def chirotope_from_morphism(F: Union[Matroid, RawFoundation, "CanonicalFoundation"],
-                            phi: "PastureMorphism", verify: bool = True) -> Chirotope:
+def chirotope_from_morphism(F: Union[Matroid, RawFoundation, CanonicalFoundation],
+                            phi: PastureMorphism, verify: bool = True) -> Chirotope:
     """The orientation of M, as a chirotope, given by a morphism phi: F_M -> S
     such as one of morphisms(M, sign()).  The first argument is M or its
     foundation; see representation_from_morphism."""
@@ -5554,7 +5582,7 @@ def chirotope_from_morphism(F: Union[Matroid, RawFoundation, "CanonicalFoundatio
     return ch
 
 
-def orientations(M: Union[Matroid, RawFoundation, "CanonicalFoundation"],
+def orientations(M: Union[Matroid, RawFoundation, CanonicalFoundation],
                  max_results: Optional[int] = None, verify: bool = True) -> List[Chirotope]:
     """All reorientation classes of orientations of M, as explicit chirotopes
     (one representative per class; the empty list means M is not
@@ -5664,6 +5692,7 @@ class FoundationRecord:
     metadata: Dict
 
     def describe_hyperplanes(self) -> str:
+        """The hyperplanes of the matroid with their labels H0, H1, ... as text."""
         lines = [f"Hyperplanes of {self.matroid.name or str(self.matroid)}:"]
         for i, H in enumerate(self.hyperplanes):
             lines.append(f"  H{i} = {{{', '.join(str(e) for e in H)}}}")
@@ -5673,7 +5702,7 @@ class FoundationRecord:
         return self.pasture._repr_html_()
 
 
-def foundation_to_dict(F: Union[RawFoundation, "CanonicalFoundation"]) -> Dict:
+def foundation_to_dict(F: Union[RawFoundation, CanonicalFoundation]) -> Dict:
     """A JSON-ready dictionary with the matroid, its canonical pasture, hyperplanes and provenance."""
     CF = F if isinstance(F, CanonicalFoundation) else F.canonical()
     raw = CF.raw
@@ -5817,19 +5846,23 @@ class TCone:
         self.tight = tuple(tight)
 
     @classmethod
-    def full_space(cls, r: int) -> "TCone":
+    def full_space(cls, r: int) -> TCone:
+        """The whole space R^r as a cone."""
         return cls(r, [tuple(1 if j == i else 0 for j in range(r)) for i in range(r)], (), (), ())
 
     def dim(self) -> int:
+        """The dimension of the cone."""
         return _int_matrix_rank(self.lines + self.rays)
 
     def contains_vector(self, x: Sequence[int]) -> bool:
+        """Is the integer vector x in the cone?"""
         if len(x) != self.dim_ambient:
             raise ValueError(f"expected a vector of length {self.dim_ambient}, got {len(x)}")
         return (all(_dot(e, x) == 0 for e in self.eqs)
                 and all(_dot(a, x) >= 0 for a in self.ineqs))
 
-    def is_subcone_of(self, other: "TCone") -> bool:
+    def is_subcone_of(self, other: TCone) -> bool:
+        """Is this cone contained in the cone other?"""
         for l in self.lines:
             if any(_dot(e, l) for e in other.eqs) or any(_dot(a, l) for a in other.ineqs):
                 return False
@@ -5837,7 +5870,7 @@ class TCone:
 
     # ---- double description steps ----
 
-    def _cut(self, a: Sequence[int], equality: bool) -> "TCone":
+    def _cut(self, a: Sequence[int], equality: bool) -> TCone:
         a = tuple(a)
         bit = 0 if equality else 1 << len(self.ineqs)
         eqs = self.eqs + (a,) if equality else self.eqs
@@ -5875,10 +5908,12 @@ class TCone:
                 keep.append((_primitive_vector([vi * y - vj * x for x, y in zip(self.rays[i], self.rays[j])]), T | bit))
         return TCone(n, self.lines, [r for r, _t in keep], eqs, ineqs, [t for _r, t in keep])
 
-    def intersect_halfspace(self, a: Sequence[int]) -> "TCone":
+    def intersect_halfspace(self, a: Sequence[int]) -> TCone:
+        """The part of the cone in which the scalar product with a is at least 0."""
         return self._cut(a, False)
 
-    def intersect_hyperplane(self, a: Sequence[int]) -> "TCone":
+    def intersect_hyperplane(self, a: Sequence[int]) -> TCone:
+        """The part of the cone in which the scalar product with a is 0."""
         return self._cut(a, True)
 
     def canonical_key(self):
@@ -5989,7 +6024,7 @@ class _TropicalCondition:
         return (x == y <= 0, x == 0 <= y, y == 0 <= x)[k]
 
 
-def _tropical_conditions(P: "Pasture") -> List[_TropicalCondition]:
+def _tropical_conditions(P: Pasture) -> List[_TropicalCondition]:
     conds: List[_TropicalCondition] = []
     seen = set()
     for i, (a, b) in enumerate(P.representative_pairs):
@@ -6013,7 +6048,7 @@ class TropicalHomFan:
     cross-ratios).  ``cones`` lists the inclusion-maximal cells of the
     natural branch decomposition; their union is exactly Hom(P, T)."""
 
-    def __init__(self, pasture: "Pasture", conditions, cones: List[TCone]):
+    def __init__(self, pasture: Pasture, conditions, cones: List[TCone]):
         self.pasture = pasture
         self.conditions = conditions
         self.cones = cones
@@ -6190,9 +6225,9 @@ def _tropical_cells(r: int, conditions, max_cones: Optional[int] = None, progres
     return list(cells.values())
 
 
-def tropical_hom(P: "Pasture", max_cones: int = 50000, progress: bool = False) -> TropicalHomFan:
-    """Compute Hom(P, T) as a polyhedral fan (T = the tropical hyperfield,
-    min convention).
+def tropical_hom(P: Pasture, max_cones: int = 50000, progress: bool = False) -> TropicalHomFan:
+    """Hom(P, T) as a polyhedral fan, where T is the tropical hyperfield (with
+    the min convention).
 
     The result is a tropical prevariety in R^r, r = free rank of P^x: the
     intersection over the hexagons of P of the conditions
@@ -6206,7 +6241,7 @@ def tropical_hom(P: "Pasture", max_cones: int = 50000, progress: bool = False) -
     return TropicalHomFan(P, conds, _tropical_cells(P.free_rank, conds, max_cones, progress))
 
 
-def reduced_dressian(M: Union[Matroid, RawFoundation, "CanonicalFoundation", "Pasture"],
+def reduced_dressian(M: Union[Matroid, RawFoundation, CanonicalFoundation, Pasture],
                      max_cones: int = 50000, progress: bool = False) -> TropicalHomFan:
     """The reduced Dressian of a matroid M: Hom(F(M), T) as a polyhedral fan.
 
@@ -6420,7 +6455,7 @@ def matroids_are_equal(M: Matroid, N: Matroid) -> bool:
 # ---------------------------------------------------------------------------
 
 
-def _resolve_hyperplane_index(raw: "RawFoundation", h) -> int:
+def _resolve_hyperplane_index(raw: RawFoundation, h) -> int:
     if isinstance(h, int):
         if not 0 <= h < len(raw.hyperplanes):
             raise ValueError(f"hyperplane index {h} out of range")
@@ -6434,7 +6469,7 @@ def _resolve_hyperplane_index(raw: "RawFoundation", h) -> int:
     return idx[hs]
 
 
-def _cf_cross_ratio(self: "CanonicalFoundation", *args, J: Optional[Iterable[Element]] = None) -> PastureElement:
+def _cf_cross_ratio(self: CanonicalFoundation, *args, J: Optional[Iterable[Element]] = None) -> PastureElement:
     """The universal cross-ratio as an element of the foundation (in the same
     coordinates as Pasture.from_foundation).
 
@@ -6495,7 +6530,7 @@ def _cf_cross_ratio(self: "CanonicalFoundation", *args, J: Optional[Iterable[Ele
     return self.unit_group.project_items(tuple(sorted(word.items())))
 
 
-def _cf_cross_ratio_string(self: "CanonicalFoundation", *args, J=None) -> str:
+def _cf_cross_ratio_string(self: CanonicalFoundation, *args, J=None) -> str:
     """A cross-ratio as text; see cross_ratio."""
     elt = _cf_cross_ratio(self, *args, J=J)
     return _cf_as_pasture(self).element_to_string(elt)
@@ -6510,7 +6545,7 @@ RawFoundation.cross_ratio_string = lambda self, *a, J=None: self.canonical().cro
 # ---- induced morphism of foundations for an embedded minor ----
 
 
-def _expressions_over_cross_ratios(CF: "CanonicalFoundation"):
+def _expressions_over_cross_ratios(CF: CanonicalFoundation):
     """See _compute_expressions.  (Cached on CF.)"""
     cached = getattr(CF, "_expressions_cache", None)
     if cached is None:
@@ -6518,7 +6553,7 @@ def _expressions_over_cross_ratios(CF: "CanonicalFoundation"):
     return cached
 
 
-def _compute_expressions(CF: "CanonicalFoundation"):
+def _compute_expressions(CF: CanonicalFoundation):
     """For every generator of the unit group (torsion generators first, then
     free), an expression  g = sum_k c_k * cr_k + c_eps * eps  over the tagged
     cross-ratios and the sign element.  Each expression is re-evaluated and
@@ -6551,7 +6586,7 @@ def _compute_expressions(CF: "CanonicalFoundation"):
     return out
 
 
-def _morphism_on_cross_ratios(CF: "CanonicalFoundation", Q: "Pasture", image_of_tag) -> "PastureMorphism":
+def _morphism_on_cross_ratios(CF: CanonicalFoundation, Q: Pasture, image_of_tag) -> PastureMorphism:
     """The homomorphism from the foundation CF to Q which sends -1 to -1 and
     each cross-ratio to image_of_tag(its tag).  A tag (quad, slot) stands for
     cr(H1,H2;H3,H4) if slot = 0 and for cr(H1,H3;H2,H4) if slot = 1.  The
@@ -6569,9 +6604,9 @@ def _morphism_on_cross_ratios(CF: "CanonicalFoundation", Q: "Pasture", image_of_
     return PastureMorphism(P, Q, tuple(out[:P.ntors]), tuple(out[P.ntors:]))
 
 
-def minor_hom(M: Union[Matroid, RawFoundation, "CanonicalFoundation"], *,
+def minor_hom(M: Union[Matroid, RawFoundation, CanonicalFoundation], *,
               delete: Iterable[Element] = (), contract: Iterable[Element] = (),
-              verify: bool = True) -> "PastureMorphism":
+              verify: bool = True) -> PastureMorphism:
     """The morphism of foundations F(N) -> F(M) induced by the embedded minor
     N = M / contract \\ delete (Baker--Jin--Lorscheid functoriality).
 
@@ -7054,6 +7089,7 @@ class FlatsLattice:
                         self.covers.append((F1, F2))
 
     def num_flats(self) -> int:
+        """The number of flats."""
         return len(self.flats)
 
     def __str__(self) -> str:
@@ -7203,35 +7239,35 @@ def affine_geometry(n: int, q: int) -> Matroid:
 # ---------------------------------------------------------------------------
 
 
-def isomorphisms(P: "Pasture", Q: "Pasture") -> List["PastureMorphism"]:
+def isomorphisms(P: Pasture, Q: Pasture) -> List[PastureMorphism]:
     """All pasture isomorphisms P -> Q."""
     return morphisms(P, Q, find_iso=True)
 
 
-def num_isomorphisms(P: "Pasture", Q: "Pasture") -> int:
+def num_isomorphisms(P: Pasture, Q: Pasture) -> int:
     """The number of pasture isomorphisms P -> Q."""
     return sum(1 for _phi in iter_morphisms(P, Q, find_iso=True))
 
 
-def automorphisms(P: "Pasture") -> List["PastureMorphism"]:
+def automorphisms(P: Pasture) -> List[PastureMorphism]:
     """The automorphism group of P (as a list of isomorphisms P -> P)."""
     P = as_pasture(P)
     return isomorphisms(P, P)
 
 
-def fundamental_elements(P: "Pasture") -> List[PastureElement]:
+def fundamental_elements(P: Pasture) -> List[PastureElement]:
     """The fundamental elements of P."""
     P = as_pasture(P)
     return list(P.fundamental_elements)
 
 
-def fundamental_pairs(P: "Pasture") -> List[PasturePair]:
+def fundamental_pairs(P: Pasture) -> List[PasturePair]:
     """The ordered fundamental pairs (a, b), a + b = 1, of P."""
     P = as_pasture(P)
     return list(P.fundamental_pairs)
 
 
-def hexagons(P: "Pasture") -> List:
+def hexagons(P: Pasture) -> List:
     """The hexagons of P, each a tuple of ordered fundamental pairs."""
     P = as_pasture(P)
     return list(P.hexagons)
@@ -7255,7 +7291,7 @@ def _fill_names(names: Sequence[Optional[str]], reserved: Iterable[str], letters
 def _quotient_pasture(num_gens: int, relations: List[Dict[int, int]],
                       eps_items, pair_items_list, name: str,
                       free_prefix: str = "z", nice_basis: bool = False,
-                      old_names: Sequence[str] = (), reserved: Iterable[str] = ()) -> Tuple["Pasture", "SmithCokernelGroup"]:
+                      old_names: Sequence[str] = (), reserved: Iterable[str] = ()) -> Tuple[Pasture, SmithCokernelGroup]:
     """Build the pasture whose unit group is Z^num_gens modulo the given
     sparse relations, with epsilon and representative pairs given as sparse
     words in the ambient generators.  With nice_basis=True the free
@@ -7302,7 +7338,7 @@ def _quotient_pasture(num_gens: int, relations: List[Dict[int, int]],
     return P, G
 
 
-def _element_words(P: "Pasture", offset: int) -> Tuple[List[Dict[int, int]], Dict[int, int]]:
+def _element_words(P: Pasture, offset: int) -> Tuple[List[Dict[int, int]], Dict[int, int]]:
     """Order relations of P's generators placed at ambient indices
     offset .. offset + ntors + free - 1, plus P's epsilon as a sparse word."""
     rels = [{offset + i: d} for i, d in enumerate(P.torsion_moduli)]
@@ -7310,7 +7346,7 @@ def _element_words(P: "Pasture", offset: int) -> Tuple[List[Dict[int, int]], Dic
     return rels, eps
 
 
-def _pair_words(P: "Pasture", offset: int) -> List[Tuple[Dict[int, int], Dict[int, int]]]:
+def _pair_words(P: Pasture, offset: int) -> List[Tuple[Dict[int, int], Dict[int, int]]]:
     out = []
     for (a, b) in P.representative_pairs:
         wa = {offset + i: c for i, c in enumerate(a) if c}
@@ -7319,7 +7355,7 @@ def _pair_words(P: "Pasture", offset: int) -> List[Tuple[Dict[int, int], Dict[in
     return out
 
 
-def _section_element(G: "SmithCokernelGroup", gen_images: List[PastureElement], target: PastureElement) -> Dict[int, int]:
+def _section_element(G: SmithCokernelGroup, gen_images: List[PastureElement], target: PastureElement) -> Dict[int, int]:
     """A word in the ambient generators mapping to `target` under the
     projection with generator images `gen_images` (exact integer solve)."""
     x = _solve_integer_combination([tuple(g) for g in gen_images], G.torsion_moduli, tuple(target))
@@ -7331,8 +7367,8 @@ def _section_element(G: "SmithCokernelGroup", gen_images: List[PastureElement], 
 # ---- the sub-pasture generated by the fundamental elements ----
 
 
-def _morphism_from_values(L: "Pasture", G: "SmithCokernelGroup", P: "Pasture",
-                          values: Sequence[PastureElement], what: str) -> "PastureMorphism":
+def _morphism_from_values(L: Pasture, G: SmithCokernelGroup, P: Pasture,
+                          values: Sequence[PastureElement], what: str) -> PastureMorphism:
     """The morphism L -> P sending ambient generator j of the presentation
     (L, G) to values[j].  Verified before it is returned."""
     gen_images = [G.project_items(((j, 1),)) for j in range(G.num_generators)]
@@ -7388,7 +7424,7 @@ class SlimRound:
     which b and c become equal in projection.target."""
 
     equalities: Tuple[Tuple[PastureElement, PastureElement, PastureElement], ...]
-    projection: "PastureMorphism"
+    projection: PastureMorphism
 
 
 @dataclass(frozen=True, repr=False)
@@ -7405,22 +7441,27 @@ class SlimReflection:
                           none.  If it is not None, then there is no morphism
                           from P to a field.  (But None proves nothing.)"""
 
-    eta: "PastureMorphism"
+    eta: PastureMorphism
     rounds: Tuple[SlimRound, ...]
 
     @property
-    def target(self) -> "Pasture":
+    def target(self) -> Pasture:
+        """The reflection, a slim pasture."""
         return self.eta.target
 
     @property
-    def stages(self) -> Tuple["Pasture", ...]:
+    def stages(self) -> Tuple[Pasture, ...]:
+        """The original pasture and the successive quotients."""
         return (self.eta.source,) + tuple(r.projection.target for r in self.rounds)
 
     @property
     def obstruction_stage(self) -> Optional[int]:
+        """The number of the first stage with a unit u such that 1 + u = 1, or None.
+        Stage 0 is the original pasture.  If this is not None, there are no
+        morphisms to fields."""
         return next((i for i, Q in enumerate(self.stages) if Q.partners(Q.one())), None)
 
-    def factor(self, f: "PastureMorphism") -> "PastureMorphism":
+    def factor(self, f: PastureMorphism) -> PastureMorphism:
         """For a morphism f from P to a slim pasture, for example a field: the
         unique morphism g from the reflection with g o eta = f."""
         P, S = self.eta.source, self.target
@@ -7473,7 +7514,7 @@ class SlimReflection:
     __repr__ = __str__
 
 
-def _slim_step(P: "Pasture", equalities: Sequence[Tuple[PastureElement, ...]], name: str) -> "PastureMorphism":
+def _slim_step(P: Pasture, equalities: Sequence[Tuple[PastureElement, ...]], name: str) -> PastureMorphism:
     """The quotient of P by b = c for all triples (a, b, c).
 
     All names that stand for elements of P, including labels that are not
@@ -7526,7 +7567,7 @@ def slim_reflection_trace(P) -> SlimReflection:
     return SlimReflection(eta, tuple(rounds))
 
 
-def slim_reflection(P) -> Tuple["Pasture", "PastureMorphism"]:
+def slim_reflection(P) -> Tuple[Pasture, PastureMorphism]:
     """The slim reflection S of a pasture P (or of the foundation of a
     matroid), returned with the canonical morphism eta: P -> S.
 
@@ -7551,7 +7592,7 @@ def slim_reflection(P) -> Tuple["Pasture", "PastureMorphism"]:
     return r.target, r.eta
 
 
-def fundamental_sub_pasture(P: "Pasture") -> Tuple["Pasture", "PastureMorphism"]:
+def fundamental_sub_pasture(P: Pasture) -> Tuple[Pasture, PastureMorphism]:
     """The sub-pasture of P generated by its fundamental elements together
     with -1, returned with the inclusion morphism into P.  For foundations of
     matroids the inclusion is an isomorphism."""
@@ -7583,7 +7624,7 @@ def fundamental_sub_pasture(P: "Pasture") -> Tuple["Pasture", "PastureMorphism"]
 # ---- coproducts: absolute and relative tensor products ----
 
 
-def fiber_coproduct(f: "PastureMorphism", g: "PastureMorphism", name: Optional[str] = None) -> "Pasture":
+def fiber_coproduct(f: PastureMorphism, g: PastureMorphism, name: Optional[str] = None) -> Pasture:
     """The fiber coproduct (relative tensor product, pushout)
     P (x)_R Q of f: R -> P and g: R -> Q: the quotient of P (x) Q by the
     relations f(r) = g(r) for the generators r of R^x."""
@@ -7622,7 +7663,7 @@ def _word_sub(w1: Dict[int, int], w2: Dict[int, int]) -> Dict[int, int]:
     return out
 
 
-def _tensor(factors: Sequence["Pasture"], name: str) -> Tuple["Pasture", List["PastureMorphism"]]:
+def _tensor(factors: Sequence[Pasture], name: str) -> Tuple[Pasture, List[PastureMorphism]]:
     """The tensor product of several pastures with its canonical maps."""
     n = 1
     rels: List[Dict[int, int]] = [{0: 2}]
@@ -7642,7 +7683,7 @@ def _tensor(factors: Sequence["Pasture"], name: str) -> Tuple["Pasture", List["P
     return T, maps
 
 
-def tensor_product(P: "Pasture", Q: "Pasture", name: Optional[str] = None) -> "Pasture":
+def tensor_product(P: Pasture, Q: Pasture, name: Optional[str] = None) -> Pasture:
     """The absolute tensor product (coproduct) P (x) Q: the coproduct over
     F_1^\u00b1, with unit group (P^x x Q^x)/(eps_P = eps_Q) and fundamental pairs
     inherited from both factors.  By Baker--Jin--Lorscheid, the foundation of
@@ -7655,7 +7696,7 @@ def tensor_product(P: "Pasture", Q: "Pasture", name: Optional[str] = None) -> "P
 # ---- products: absolute and fiber ----
 
 
-def pasture_product(P: "Pasture", Q: "Pasture", name: Optional[str] = None) -> "Pasture":
+def pasture_product(P: Pasture, Q: Pasture, name: Optional[str] = None) -> Pasture:
     """The categorical product P x Q: unit group P^x x Q^x, epsilon
     (eps_P, eps_Q), and fundamental pairs the componentwise combinations
     FP(P) x FP(Q).  (Equals the fiber product over the Krasner hyperfield.)"""
@@ -7684,7 +7725,7 @@ def pasture_product(P: "Pasture", Q: "Pasture", name: Optional[str] = None) -> "
     return out
 
 
-def fiber_product(f: "PastureMorphism", g: "PastureMorphism", name: Optional[str] = None) -> "Pasture":
+def fiber_product(f: PastureMorphism, g: PastureMorphism, name: Optional[str] = None) -> Pasture:
     """The fiber product P x_R Q of f: P -> R and g: Q -> R: the sub-pasture
     of P x Q on pairs (p, q) with f(p) = g(q)."""
     between = _identification(g.target, f.target)
@@ -7772,7 +7813,7 @@ class UniversalRing:
     field k (sending the group generators to units) correspond exactly to
     pasture morphisms P -> k."""
 
-    def __init__(self, P: "Pasture"):
+    def __init__(self, P: Pasture):
         P = as_pasture(P)
         self.pasture = P
         self.tors_names = [] if P._sign_only() else list(P.torsion_basis_names)
@@ -7810,6 +7851,7 @@ class UniversalRing:
     __repr__ = __str__
 
     def latex(self) -> str:
+        """The ring by generators and relations, as LaTeX code."""
         gens = ", ".join([_latex_name(n) for n in self.tors_names]
                          + [f"{_latex_name(n)}^{{\\pm 1}}" for n in self.free_names])
         rels = ",\\ ".join(self.relations(latex=True))
@@ -7823,7 +7865,7 @@ class UniversalRing:
         return (f"<div><b>Universal ring of</b> <tt>{self.pasture.name}</tt><br>"
                 + _wrap_math_html(self.latex()) + "</div>")
 
-    def count_points(self, q: Union[int, "Pasture"]) -> int:
+    def count_points(self, q: Union[int, Pasture]) -> int:
         """The number of ring homomorphisms R_P -> GF(q) sending the group
         generators to units, by direct enumeration.  Equals
         |Mor(P, GF(q))|; used as an independent verification."""
@@ -7862,7 +7904,7 @@ class UniversalRing:
         return count
 
 
-def universal_ring(P: "Pasture") -> UniversalRing:
+def universal_ring(P: Pasture) -> UniversalRing:
     """The universal ring of the pasture P (see Baker--Lorscheid)."""
     return UniversalRing(P)
 
@@ -7870,7 +7912,7 @@ def universal_ring(P: "Pasture") -> UniversalRing:
 # ---- the GRS lift of a pasture ----
 
 
-def grs_lift(P: "Pasture", name: Optional[str] = None) -> Tuple["Pasture", "PastureMorphism"]:
+def grs_lift(P: Pasture, name: Optional[str] = None) -> Tuple[Pasture, PastureMorphism]:
     """The GRS-lift of a pasture P (Baker--Lorscheid, "Lift theorems for
     representations of matroids over pastures", Definition 2.5), returned
     with the canonical morphism lift(P) -> P.
@@ -7915,7 +7957,7 @@ def grs_lift(P: "Pasture", name: Optional[str] = None) -> Tuple["Pasture", "Past
     return L, _morphism_from_values(L, G, P, fes + [P.epsilon], "grs_lift: the map to P")
 
 
-def _hexagon_lift(P: "Pasture", name: str, keep_char_two: bool) -> Tuple["Pasture", "PastureMorphism"]:
+def _hexagon_lift(P: Pasture, name: str, keep_char_two: bool) -> Tuple[Pasture, PastureMorphism]:
     P = as_pasture(P)
     rels: List[Dict[int, int]] = [{0: 1} if keep_char_two and P.epsilon == P.one() else {0: 2}]
     values = [P.epsilon]
@@ -7942,7 +7984,7 @@ def _hexagon_lift(P: "Pasture", name: str, keep_char_two: bool) -> Tuple["Pastur
     return L, _morphism_from_values(L, G, P, values, f"{name}: the map to the pasture")
 
 
-def wlum_lift(P: "Pasture", name: Optional[str] = None) -> Tuple["Pasture", "PastureMorphism"]:
+def wlum_lift(P: Pasture, name: Optional[str] = None) -> Tuple[Pasture, PastureMorphism]:
     """The WLUM-lift of a pasture P (Baker--Lorscheid, "Lift theorems for
     representations of matroids over pastures"), returned with the canonical
     morphism lift(P) -> P.
@@ -7955,8 +7997,9 @@ def wlum_lift(P: "Pasture", name: Optional[str] = None) -> Tuple["Pasture", "Pas
     return _hexagon_lift(P, name or f"WLUM-lift({P.name})", True)
 
 
-def ternary_lift(P: "Pasture", name: Optional[str] = None) -> Tuple["Pasture", "PastureMorphism"]:
-    """The ternary lift of a pasture P (Baker--Lorscheid, op. cit.), returned
+def ternary_lift(P: Pasture, name: Optional[str] = None) -> Tuple[Pasture, PastureMorphism]:
+    """The ternary lift of a pasture P (Baker--Lorscheid, "Lift
+    theorems for representations of matroids over pastures"), returned
     with the canonical morphism lift(P) -> P: like the WLUM-lift, but without
     the factor F_2 when -1 = 1 in P.  It serves ternary matroids."""
     P = as_pasture(P)
@@ -7966,12 +8009,12 @@ def ternary_lift(P: "Pasture", name: Optional[str] = None) -> Tuple["Pasture", "
 # ---- rigidity and orientability of pastures ----
 
 
-def is_rigid(P: "Pasture") -> bool:
+def is_rigid(P: Pasture) -> bool:
     """Is P rigid, i.e. is Hom(P, T) a single point (the fan {0})?"""
     return tropical_hom(P).dim() == 0
 
 
-def is_orientable_pasture(P: "Pasture") -> bool:
+def is_orientable_pasture(P: Pasture) -> bool:
     """Is Hom(P, S) nonempty?  (Alias for is_orientable on pastures.)"""
     return has_morphism(P, sign())
 
@@ -8010,7 +8053,7 @@ class Identification:
       pasture      the pasture that was identified;
       also         another name, for K and finite fields ("" otherwise)."""
 
-    def __init__(self, P: "Pasture", factors: List[Tuple[str, str]], model, isomorphism, recognized: bool):
+    def __init__(self, P: Pasture, factors: List[Tuple[str, str]], model, isomorphism, recognized: bool):
         self.pasture = P
         self.factors = [t for t, _l in factors]
         self._latex = [l for _t, l in factors]
@@ -8026,6 +8069,7 @@ class Identification:
 
     @property
     def name(self) -> str:
+        """The decomposition as text, for example "D \u2297 D"."""
         return " \u2297 ".join(self.factors)
 
     def latex(self) -> str:
@@ -8054,11 +8098,11 @@ class Identification:
 
 _HEX_FACTORS = {"U": ("U", "\\mathbb{U}"), "D": ("D", "\\mathbb{D}"), "H": ("H", "\\mathbb{H}"),
                 "F3": ("F_3", "\\mathbb{F}_3")}
-_CATALOGUE_CACHE: Optional[List[Tuple[str, str, "Pasture"]]] = None
+_CATALOGUE_CACHE: Optional[List[Tuple[str, str, Pasture]]] = None
 _CATALOGUE_MOD_TWO_CACHE: Optional[List[Tuple]] = None
 
 
-def _catalogue() -> List[Tuple[str, str, "Pasture"]]:
+def _catalogue() -> List[Tuple[str, str, Pasture]]:
     """Named tensor-indecomposable pastures: (text name, LaTeX name, pasture)."""
     global _CATALOGUE_CACHE
     if _CATALOGUE_CACHE is None:
@@ -8078,7 +8122,7 @@ def _catalogue() -> List[Tuple[str, str, "Pasture"]]:
     return _CATALOGUE_CACHE
 
 
-def _catalogue_mod_two() -> List[Tuple[str, str, "Pasture", "Pasture", "PastureMorphism"]]:
+def _catalogue_mod_two() -> List[Tuple[str, str, Pasture, Pasture, PastureMorphism]]:
     """For every Q in the catalogue with -1 != 1: its two names, Q, the tensor
     product of Q with F_2, and the canonical morphism from Q to it.  (Setting
     -1 = 1 can change the types of the hexagons and identify some of them.)"""
@@ -8093,7 +8137,7 @@ def _catalogue_mod_two() -> List[Tuple[str, str, "Pasture", "Pasture", "PastureM
     return _CATALOGUE_MOD_TWO_CACHE
 
 
-def _wlum_factors(P: "Pasture") -> Optional[List[Tuple[str, str]]]:
+def _wlum_factors(P: Pasture) -> Optional[List[Tuple[str, str]]]:
     """The factors of P as a tensor product of U, D, H, F_3, F_2 (or F_1^+-),
     or None if P is not of this form.  See the criterion above."""
     n = P.hex_types()
@@ -8107,7 +8151,7 @@ def _wlum_factors(P: "Pasture") -> Optional[List[Tuple[str, str]]]:
     return out or [("F_1^\u00b1", "\\mathbb{F}_1^{\\pm}")]
 
 
-def _tensor_blocks(P: "Pasture") -> List[List[int]]:
+def _tensor_blocks(P: Pasture) -> List[List[int]]:
     """The finest partition of the hexagons of P such that P is the tensor
     product of the sub-pastures generated by the blocks.
 
@@ -8179,7 +8223,7 @@ def _tensor_blocks(P: "Pasture") -> List[List[int]]:
     return sorted(sorted(b) for b in merged.values())
 
 
-def _block_pasture(P: "Pasture", block: Sequence[int]) -> Tuple["Pasture", "PastureMorphism"]:
+def _block_pasture(P: Pasture, block: Sequence[int]) -> Tuple[Pasture, PastureMorphism]:
     """The sub-pasture of P generated by -1 and the given hexagons."""
     R = Pasture(name=P.name, torsion_moduli=P.torsion_moduli, torsion_basis_names=P.torsion_basis_names,
                 free_basis_names=P.free_basis_names, epsilon=P.epsilon,
@@ -8188,7 +8232,7 @@ def _block_pasture(P: "Pasture", block: Sequence[int]) -> Tuple["Pasture", "Past
     return sub, PastureMorphism(sub, P, incl.torsion_generator_images, incl.free_generator_images)
 
 
-def _some_isomorphism(P: "Pasture", Q: "Pasture") -> Optional["PastureMorphism"]:
+def _some_isomorphism(P: Pasture, Q: Pasture) -> Optional[PastureMorphism]:
     if P.free_rank != Q.free_rank or P.torsion_moduli != Q.torsion_moduli or P.hex_types() != Q.hex_types():
         return None
     return next(iter_morphisms(P, Q, find_iso=True), None)
@@ -8277,7 +8321,7 @@ def identify(X) -> Identification:
     return Identification(P, names, model, phi, True)
 
 
-def _glue(T: "Pasture", canonical: List["PastureMorphism"], maps: List["PastureMorphism"], P: "Pasture") -> "PastureMorphism":
+def _glue(T: Pasture, canonical: List[PastureMorphism], maps: List[PastureMorphism], P: Pasture) -> PastureMorphism:
     """The morphism T -> P out of a tensor product determined by its
     restrictions to the factors."""
     src, dst = [T.epsilon], [P.epsilon]
@@ -8333,7 +8377,7 @@ class NonrepresentabilityCertificate:
     kind = ""
     matroid: Matroid
 
-    def _holds_in(self, F: "CanonicalFoundation", P: "Pasture") -> bool:
+    def _holds_in(self, F: CanonicalFoundation, P: Pasture) -> bool:
         raise NotImplementedError
 
     def verify(self) -> bool:
@@ -8366,9 +8410,10 @@ class CrossRatioCertificate(NonrepresentabilityCertificate):
         self.partner = partner
 
     def cross_ratio_string(self) -> str:
+        """The cross-ratio that equals 1, for example [6, 7; 0, 2]_{4, 5}."""
         return _bracket(self.J, self.elements)
 
-    def _holds_in(self, F: "CanonicalFoundation", P: "Pasture") -> bool:
+    def _holds_in(self, F: CanonicalFoundation, P: Pasture) -> bool:
         a, b, c, d = self.elements
         u, v = F.cross_ratio(a, b, c, d, J=self.J), F.cross_ratio(a, c, b, d, J=self.J)
         spanned = [self.matroid.closure(set(self.J) | {x}) for x in self.elements]
@@ -8409,7 +8454,7 @@ class TwoRelationsCertificate(NonrepresentabilityCertificate):
             out += [_bracket(J, (p, q, r, t)), _bracket(J, (p, r, q, t))]
         return tuple(out)
 
-    def show_hexagons(self) -> "HTMLDisplay":
+    def show_hexagons(self) -> HTMLDisplay:
         """The hexagons of the two pairs, drawn with the common edge at a.  The
         edges for a + b = 1 and a + ab = 1 are emphasized."""
         F = canonical_foundation(self.matroid)
@@ -8418,7 +8463,7 @@ class TwoRelationsCertificate(NonrepresentabilityCertificate):
         i, j = [next(k for k, h in enumerate(P.hexagons) if pair in h) for pair in pairs]
         return P.show_hexagon_pair(i, j, bold=pairs) if i != j else P.hexagon_svg(i)
 
-    def _holds_in(self, F: "CanonicalFoundation", P: "Pasture") -> bool:
+    def _holds_in(self, F: CanonicalFoundation, P: Pasture) -> bool:
         (u, v), (w, z) = [(F.cross_ratio(p, q, r, t, J=J), F.cross_ratio(p, r, q, t, J=J))
                           for J, (p, q, r, t) in (self.first, self.second)]
         return P.is_fundamental_pair((u, v)) and P.is_fundamental_pair((w, z)) and w == u and z == P.mul(u, v)
@@ -8437,7 +8482,7 @@ class TwoRelationsCertificate(NonrepresentabilityCertificate):
             f"  ab = {ab}"])
 
 
-def nonrepresentability_certificate(M: Union[Matroid, RawFoundation, "CanonicalFoundation"], method: str = "auto"
+def nonrepresentability_certificate(M: Union[Matroid, RawFoundation, CanonicalFoundation], method: str = "auto"
                                     ) -> Optional[NonrepresentabilityCertificate]:
     """Look for a proof that M is not representable over any field.
 
@@ -8514,7 +8559,7 @@ def nonrepresentability_certificate(M: Union[Matroid, RawFoundation, "CanonicalF
 # labeled, so different embeddings of the same minor are different questions.
 
 
-def _same_coordinates(phi: "PastureMorphism", source: "Pasture", target: "Pasture") -> "PastureMorphism":
+def _same_coordinates(phi: PastureMorphism, source: Pasture, target: Pasture) -> PastureMorphism:
     """phi as a morphism source -> target, if phi.source and phi.target are
     other presentations of these pastures."""
     # A change of coordinates would hide superfluous or missing images.
@@ -8528,14 +8573,14 @@ def _same_coordinates(phi: "PastureMorphism", source: "Pasture", target: "Pastur
     return _composite(after, _composite(phi, before))
 
 
-def _morphism_key(phi: "PastureMorphism") -> Tuple:
+def _morphism_key(phi: PastureMorphism) -> Tuple:
     """Determines phi among the morphisms with the same source and target."""
     Q = phi.target
     return tuple(map(Q.normalize, phi.torsion_generator_images)), tuple(map(Q.normalize, phi.free_generator_images))
 
 
-def iter_extensions(i: "PastureMorphism", phi: "PastureMorphism", *, max_results: Optional[int] = None
-                    ) -> Iterator["PastureMorphism"]:
+def iter_extensions(i: PastureMorphism, phi: PastureMorphism, *, max_results: Optional[int] = None
+                    ) -> Iterator[PastureMorphism]:
     """The extensions of phi along i, one at a time.
 
     Here i: F(N) -> F(M) is the morphism of an embedded minor, as returned by
@@ -8575,7 +8620,7 @@ class ExtensionProfile:
       is_injective   does every class for N have at most one extension?
       is_surjective  does every class for N have an extension?"""
 
-    def __init__(self, i: "PastureMorphism", target: "Pasture"):
+    def __init__(self, i: PastureMorphism, target: Pasture):
         if not i.is_pasture_morphism():
             raise ValueError("The map i is not a morphism of pastures.")
         self.map = i
@@ -8598,24 +8643,26 @@ class ExtensionProfile:
 
     @property
     def is_injective(self) -> bool:
+        """Does every class of the minor have at most one extension?"""
         return all(k <= 1 for k in self.histogram)
 
     @property
     def is_surjective(self) -> bool:
+        """Does every class of the minor have an extension?"""
         return 0 not in self.histogram
 
-    def count(self, phi: "PastureMorphism") -> int:
+    def count(self, phi: PastureMorphism) -> int:
         """The number of extensions of the class phi of the minor."""
         phi = _same_coordinates(phi, self.map.source, self.target)
         return self._counts.get(_morphism_key(phi), 0)
 
-    def items(self) -> Iterator[Tuple["PastureMorphism", int]]:
+    def items(self) -> Iterator[Tuple[PastureMorphism, int]]:
         """All classes of the minor with their numbers of extensions, one at a
         time."""
         for phi in _iter_maps(self.map.source, self.target):
             yield phi, self._counts.get(_morphism_key(phi), 0)
 
-    def missing_example(self) -> Optional["PastureMorphism"]:
+    def missing_example(self) -> Optional[PastureMorphism]:
         """A class of the minor that does not extend, or None if all do."""
         if self.is_surjective:
             return None
@@ -8648,7 +8695,7 @@ class ExtensionProfile:
     __repr__ = __str__
 
 
-def extension_profile(i: "PastureMorphism", target: Union["Pasture", int]) -> ExtensionProfile:
+def extension_profile(i: PastureMorphism, target: Union[Pasture, int]) -> ExtensionProfile:
     """Which representations of an embedded minor extend to the whole
     matroid, and in how many ways?
 
@@ -8882,12 +8929,15 @@ class MatroidAutomorphismGroup:
 
     @property
     def order(self) -> int:
+        """The number of elements of the group."""
         if self._order is None:
             self._order = int(self._group().order()) if self._perms else 1
         return self._order
 
     @property
     def generators(self) -> List[Dict[Element, Element]]:
+        """Generators of the group, without the identity, as dictionaries
+        {element: image}."""
         return [self._as_dict(p) for p in self._perms]
 
     def elements(self) -> Iterator[Dict[Element, Element]]:
@@ -8919,7 +8969,7 @@ class MatroidAutomorphismGroup:
     __repr__ = __str__
 
 
-def matroid_automorphism_group(M: Union[Matroid, RawFoundation, "CanonicalFoundation"],
+def matroid_automorphism_group(M: Union[Matroid, RawFoundation, CanonicalFoundation],
                                generators: Optional[Iterable[Dict[Element, Element]]] = None,
                                node_budget: Optional[int] = 200000) -> MatroidAutomorphismGroup:
     """The group of automorphisms of the matroid M, that is, of the
@@ -8956,6 +9006,7 @@ class Orbit:
 
     @property
     def representative(self):
+        """One element of the orbit, the same in every run."""
         return self._make(self._keys[0])
 
     def members(self) -> Iterator:
@@ -8983,7 +9034,7 @@ class FoundationAction:
       kernel            these elements, a MatroidAutomorphismGroup;
       induced_generators   the automorphisms of F given by G.generators."""
 
-    def __init__(self, M: Union[Matroid, RawFoundation, "CanonicalFoundation"], generators=None,
+    def __init__(self, M: Union[Matroid, RawFoundation, CanonicalFoundation], generators=None,
                  node_budget: Optional[int] = 200000):
         self.foundation = canonical_foundation(M)
         self.matroid = self.foundation.raw.matroid
@@ -8995,7 +9046,7 @@ class FoundationAction:
 
     # ---- the homomorphism Aut(M) -> Aut(F)
 
-    def _induced(self, perm: Tuple[int, ...]) -> "PastureMorphism":
+    def _induced(self, perm: Tuple[int, ...]) -> PastureMorphism:
         if perm in self._cache:
             return self._cache[perm]
         CF, P, E = self.foundation, self.pasture, self.matroid.ground
@@ -9022,7 +9073,7 @@ class FoundationAction:
         self._cache[perm] = f
         return f
 
-    def induced(self, g: Dict[Element, Element]) -> "PastureMorphism":
+    def induced(self, g: Dict[Element, Element]) -> PastureMorphism:
         """The automorphism of the foundation induced by the automorphism g of
         the matroid."""
         return self._induced(_permutation_images(self.matroid, g))
@@ -9060,20 +9111,25 @@ class FoundationAction:
 
     @property
     def group_order(self) -> int:
+        """The order of the group that acts."""
         return self.group.order
 
     @property
     def image_order(self) -> int:
+        """The order of its image in the automorphism group of the foundation."""
         self._split()
         return self._image_order
 
     @property
     def kernel(self) -> MatroidAutomorphismGroup:
+        """The elements that act trivially on the foundation, as a
+        MatroidAutomorphismGroup."""
         self._split()
         return self._kernel
 
     @property
     def kernel_order(self) -> int:
+        """The number of elements that act trivially on the foundation."""
         return self.kernel.order
 
     def is_surjective(self) -> bool:
@@ -9084,11 +9140,11 @@ class FoundationAction:
 
     # ---- the action on morphisms and valuations
 
-    def _move_key(self, key: Tuple, target: "Pasture", f: "PastureMorphism") -> Tuple:
+    def _move_key(self, key: Tuple, target: Pasture, f: PastureMorphism) -> Tuple:
         phi = PastureMorphism(self.pasture, target, *key)
         return tuple(map(phi.apply, f.torsion_generator_images)), tuple(map(phi.apply, f.free_generator_images))
 
-    def _move_vector(self, w: Tuple[int, ...], f: "PastureMorphism") -> Tuple[int, ...]:
+    def _move_vector(self, w: Tuple[int, ...], f: PastureMorphism) -> Tuple[int, ...]:
         return tuple(_dot(w, _free_part(self.pasture, x)) for x in f.free_generator_images)
 
     def act(self, g: Dict[Element, Element], x):
@@ -9133,7 +9189,7 @@ class FoundationAction:
             out.append(Orbit(orbit, make))
         return sorted(out, key=lambda o: (o.size, o._keys[0]))
 
-    def orbits(self, target: Union["Pasture", int], max_maps: Optional[int] = 10 ** 6) -> List[Orbit]:
+    def orbits(self, target: Union[Pasture, int], max_maps: Optional[int] = 10 ** 6) -> List[Orbit]:
         """The orbits of the group on Hom(F, P), the set of rescaling classes
         of P-representations of the matroid, where P is a pasture or an
         integer q for GF(q).  So these are the classes up to rescaling and up
@@ -9155,7 +9211,7 @@ class FoundationAction:
                                            lambda key, f: self._move_key(key, Q, f),
                                            lambda key: PastureMorphism(P, Q, *key))
 
-    def ray_orbits(self, fan: Optional["TropicalHomFan"] = None, max_cones: int = 50000) -> List[Orbit]:
+    def ray_orbits(self, fan: Optional[TropicalHomFan] = None, max_cones: int = 50000) -> List[Orbit]:
         """The orbits of the group on the rays of the reduced Dressian, whose
         members are primitive integer vectors in the coordinates of the fan.
 
@@ -9174,15 +9230,15 @@ class FoundationAction:
     __repr__ = __str__
 
 
-def induced_automorphism(M: Union[Matroid, RawFoundation, "CanonicalFoundation"], g: Dict[Element, Element]
-                         ) -> "PastureMorphism":
+def induced_automorphism(M: Union[Matroid, RawFoundation, CanonicalFoundation], g: Dict[Element, Element]
+                         ) -> PastureMorphism:
     """The automorphism of the foundation of M induced by an automorphism g of
     the matroid, given as a dictionary {element: image}.  It sends -1 to -1
     and the cross-ratio [H1, H2; H3, H4] to [gH1, gH2; gH3, gH4]."""
     return FoundationAction(M, [g]).induced(g)
 
 
-def foundation_action(M: Union[Matroid, RawFoundation, "CanonicalFoundation"],
+def foundation_action(M: Union[Matroid, RawFoundation, CanonicalFoundation],
                       generators: Optional[Iterable[Dict[Element, Element]]] = None,
                       node_budget: Optional[int] = 200000) -> FoundationAction:
     """How the automorphisms of the matroid M act on its foundation, on its
@@ -9194,6 +9250,7 @@ def foundation_action(M: Union[Matroid, RawFoundation, "CanonicalFoundation"],
         >>> A.orbits(7)                     # representations over GF(7)
         [<orbit of size 2>, <orbit of size 12>]
         >>> A.ray_orbits()                  # rays of the reduced Dressian
+        [<orbit of size 3>, <orbit of size 6>, <orbit of size 9>]
 
     By default all automorphisms of M are used.  With generators, a list of
     automorphisms as dictionaries {element: image}, only the subgroup they
@@ -9244,9 +9301,10 @@ def _klein_canonical(q: Tuple[int, int, int, int]) -> Tuple[Tuple[int, int, int,
     return min((a, b, c, d), (b, a, d, c), (c, d, a, b), (d, c, b, a)), 1
 
 
-def flats_foundation(M: Matroid, verbose: bool = False) -> "Pasture":
-    """The foundation of M computed via the lattice-of-flats presentation of
-    Baker--Lorscheid--Zhang (FP2, Theorem 5.9 / Remark 5.10), as a Pasture.
+def flats_foundation(M: Matroid, verbose: bool = False) -> Pasture:
+    """The foundation of M, computed in a second way, from the lattice of
+    flats (Baker--Lorscheid--Zhang, Foundations of matroids, Part 2, Theorem
+    5.9 and Remark 5.10).  The result is a Pasture.
     An independent alternative to foundation(M); the two agree up to
     isomorphism (checked in the test suite)."""
     r = M.rank_M
@@ -9358,7 +9416,7 @@ def flats_foundation(M: Matroid, verbose: bool = False) -> "Pasture":
 # ---------------------------------------------------------------------------
 
 
-def _cycle_from_pair(P: "Pasture", pair: PasturePair) -> Tuple[PastureElement, ...]:
+def _cycle_from_pair(P: Pasture, pair: PasturePair) -> Tuple[PastureElement, ...]:
     """The hexagon of a pair (a, b) with a + b = 1, as the labels of its six
     vertices in cyclic order, starting with a, b.  Edges alternate between
     pairs with sum 1 and pairs with product 1.  Labels can repeat, and the
@@ -9367,7 +9425,7 @@ def _cycle_from_pair(P: "Pasture", pair: PasturePair) -> Tuple[PastureElement, .
     return (a, b, P.inv(b), P.mul(P.epsilon, P.div(a, b)), P.mul(P.epsilon, P.div(b, a)), P.inv(a))
 
 
-def _hexagon_cycle(P: "Pasture", i: int) -> List[PastureElement]:
+def _hexagon_cycle(P: Pasture, i: int) -> List[PastureElement]:
     """The six labels of hexagon i in cyclic order."""
     return list(_cycle_from_pair(P, P.hexagons[i][0]))
 
@@ -9425,12 +9483,12 @@ def _hexagon_vertices(pts: Sequence[Tuple[float, float]], labels: Sequence[str],
     return out
 
 
-def _hexagon_title(P: "Pasture", i: int) -> str:
+def _hexagon_title(P: Pasture, i: int) -> str:
     ty = _hexagon_type(P, P.hexagons[i])
     return f"hexagon {i + 1} (type {_HEX_TYPE_LABELS_PLAIN.get(ty, ty)})"
 
 
-def _hexagon_svg(P: "Pasture", i: int, size: int = 170) -> str:
+def _hexagon_svg(P: Pasture, i: int, size: int = 170) -> str:
     labels = [P.element_to_string(x) for x in P.hexagon_cycle(i)]
     # side labels grow away from the hexagon into a margin that is wide enough
     R = size / 2 - 26
@@ -9455,7 +9513,7 @@ def _cycle_readings(cycle: Sequence) -> List[Tuple]:
             for start, d in ((0, 1), (2, 1), (4, 1), (1, -1), (3, -1), (5, -1))]
 
 
-def _pasture_hexagon_overlaps(self: "Pasture") -> List[Dict[str, object]]:
+def _pasture_hexagon_overlaps(self: Pasture) -> List[Dict[str, object]]:
     """The elements that occur in more than one hexagon, as a list of
     dictionaries, one for each pair {u, 1/u}:
 
@@ -9478,7 +9536,7 @@ def _pasture_hexagon_overlaps(self: "Pasture") -> List[Dict[str, object]]:
             for (u, v), where in index.items() if len(where) > 1]
 
 
-def _overlap_components(P: "Pasture") -> List[Tuple[List[int], List[Dict[str, object]]]]:
+def _overlap_components(P: Pasture) -> List[Tuple[List[int], List[Dict[str, object]]]]:
     """The hexagons in groups connected by common elements, with the overlaps
     in each group, in the order of the first hexagon."""
     overlaps = P.hexagon_overlaps()
@@ -9490,7 +9548,7 @@ def _overlap_components(P: "Pasture") -> List[Tuple[List[int], List[Dict[str, ob
     return [(block, [o for o in overlaps if o["hexagons"][0] in block]) for block in parts.blocks()]
 
 
-def _glued_pair(P: "Pasture", i: int, j: int, overlap: Dict[str, object], bold: Sequence[PasturePair] = ()) -> str:
+def _glued_pair(P: Pasture, i: int, j: int, overlap: Dict[str, object], bold: Sequence[PasturePair] = ()) -> str:
     """Hexagons i and j drawn with one common product edge.  The sum edges of
     the pairs in ``bold`` are emphasized."""
     u, v = overlap["element"], overlap["inverse"]
@@ -9526,7 +9584,7 @@ def _glued_pair(P: "Pasture", i: int, j: int, overlap: Dict[str, object], bold: 
     return _svg(W, H, parts)
 
 
-def _overlap_name(P: "Pasture", o: Dict[str, object]) -> str:
+def _overlap_name(P: Pasture, o: Dict[str, object]) -> str:
     u, v = P.element_to_string(o["element"]), P.element_to_string(o["inverse"])
     return u if u == v else f"{u}, {v}"
 
@@ -9536,7 +9594,7 @@ def _numbers(indices: Iterable[int], limit: int = 12) -> str:
     return ", ".join(out[:limit]) + (f", ... ({len(out) - limit} more)" if len(out) > limit else "")
 
 
-def _overlap_text(P: "Pasture") -> str:
+def _overlap_text(P: Pasture) -> str:
     """The overlaps in words."""
     overlaps, n = P.hexagon_overlaps(), len(P.hexagons)
     lines = [f"  {_overlap_name(P, o)}  in hexagons {_numbers(o['hexagons'])}" for o in overlaps]
@@ -9549,7 +9607,7 @@ def _overlap_text(P: "Pasture") -> str:
     return "\n".join([head] + lines + ([f"  no such elements in hexagons {_numbers(single)}"] if single else []))
 
 
-def _incidence_svg(P: "Pasture", components, hidden: Set[int]) -> str:
+def _incidence_svg(P: Pasture, components, hidden: Set[int]) -> str:
     """Hexagons on the left, common elements on the right, a line for each
     occurrence.  Hexagons in ``hidden`` are left out, and the number of lines
     left out is written next to the element."""
@@ -9624,9 +9682,10 @@ _HEXAGON_LEGEND = ("<div style='font-size:90%;opacity:.8'>solid red edge: x + y 
                    "dashed blue edge: x&middot;y = 1; the vertices of each inscribed triangle multiply to &minus;1</div>")
 
 
-def _pasture_show_hexagons(self: "Pasture", max_hexagons: int = 12, overlap: bool = False) -> HTMLDisplay:
-    """HTML with each hexagon drawn as an actual hexagon: red solid edges
-    join elements summing to 1, blue dashed edges join inverses.
+def _pasture_show_hexagons(self: Pasture, max_hexagons: int = 12, overlap: bool = False) -> HTMLDisplay:
+    """Pictures of the hexagons, for notebooks.  Red solid edges join elements
+    with sum 1, blue dashed edges join inverses.  At most max_hexagons
+    hexagons are drawn.
 
     With overlap=True, two hexagons with a common element are drawn with a
     common edge.  If the overlaps are more complicated, they are shown in a
@@ -9664,7 +9723,7 @@ def _pasture_show_hexagons(self: "Pasture", max_hexagons: int = 12, overlap: boo
                        _overlap_text(self) if overlap else None, pictures[0] if len(pictures) == 1 else None)
 
 
-def _pasture_show_hexagon_pair(self: "Pasture", i: int, j: int, *, bold: Sequence[PasturePair] = ()) -> HTMLDisplay:
+def _pasture_show_hexagon_pair(self: Pasture, i: int, j: int, *, bold: Sequence[PasturePair] = ()) -> HTMLDisplay:
     """The hexagons P.hexagons[i] and P.hexagons[j] drawn with a common edge.
     They must have a common element.  If they have several, then the first is
     used.  The edges of the pairs (x, y) in ``bold`` are emphasized."""
@@ -9682,7 +9741,7 @@ def _pasture_show_hexagon_pair(self: "Pasture", i: int, j: int, *, bold: Sequenc
                        f"{self.name}: hexagons {i + 1} and {j + 1} have {names} in common", svg)
 
 
-def _pasture_hexagon_incidence_graph(self: "Pasture", max_hexagons: int = 60) -> HTMLDisplay:
+def _pasture_hexagon_incidence_graph(self: Pasture, max_hexagons: int = 60) -> HTMLDisplay:
     """A diagram of the hexagons that have elements in common: hexagons on the
     left, common elements u, 1/u on the right, and a line if the element
     occurs in the hexagon.  Hexagons without common elements are only
@@ -9718,11 +9777,21 @@ for _name in ("show_hexagons", "show_hexagon_pair", "hexagon_overlaps", "hexagon
 del _name, _on_pasture
 
 
+def _matroid_show_hexagons(self: Matroid, max_hexagons: int = 12, overlap: bool = False) -> HTMLDisplay:
+    """The hexagons of the foundation of the matroid; short for
+    foundation(M).show_hexagons(...)."""
+    return as_pasture(self).show_hexagons(max_hexagons, overlap)
+
+
+_matroid_show_hexagons.__name__ = "show_hexagons"
+Matroid.show_hexagons = _matroid_show_hexagons
+
+
 # hexagon pictures inside the display cards when small
 _orig_pasture_repr_html = _pasture_repr_html
 
 
-def _pasture_repr_html_with_hex(self: "Pasture") -> str:
+def _pasture_repr_html_with_hex(self: Pasture) -> str:
     html = _orig_pasture_repr_html(self)
     if 0 < len(self.hexagons) <= 6:
         html = html.replace("</div>", _pasture_show_hexagons(self) + "</div>", 1) if html.endswith("</div>") else html + _pasture_show_hexagons(self)
@@ -9739,14 +9808,14 @@ Pasture._repr_html_ = _pasture_repr_html_with_hex
 
 def oxley_Q6() -> Matroid:
     """Oxley's Q6: rank 3 on {1..6}, two 3-point lines sharing a point
-    (relaxing its 3-point line {1,2,3} gives P6; F(Q6) = V by BLZ FP2,
+    (relaxing its 3-point line {1,2,3} gives P6; F(Q6) = V by Foundations of matroids, Part 2,
     Prop. 6.1 -- verified in the test suite)."""
     return Matroid.from_nonbases(ground=range(1, 7), nonbases=[{1, 2, 3}, {3, 4, 5}], rank=3, name="Q6")
 
 
 def oxley_P6() -> Matroid:
     """Oxley's P6: rank 3 on {1..6}, a single 3-point line (the relaxation
-    of Q6; F(P6) = F(U(2,6)) by BLZ FP2, section 7.3)."""
+    of Q6; F(P6) = F(U(2,6)) by Foundations of matroids, Part 2, section 7.3)."""
     return Matroid.from_nonbases(ground=range(1, 7), nonbases=[{1, 2, 3}], rank=3, name="P6")
 
 
@@ -9857,7 +9926,7 @@ def _column_bases(columns: List[List], F) -> List[Tuple[int, ...]]:
     return out
 
 
-def matroid_from_matrix(rows: Sequence[Sequence], q: Union[int, "Pasture", None] = None,
+def matroid_from_matrix(rows: Sequence[Sequence], q: Union[int, Pasture, None] = None,
                         ground: Optional[Sequence[Element]] = None,
                         name: Optional[str] = None) -> Matroid:
     """The column matroid of a matrix, over the rational numbers (default) or
@@ -10457,7 +10526,7 @@ def characteristic_polynomial(M: Matroid) -> sp.Expr:
 # (The entry tagged F20 is commented out in the source and hence omitted.)
 
 
-def _blz_build(base: "Pasture", num_new: int, triples, mults, name: str) -> "Pasture":
+def _blz_build(base: Pasture, num_new: int, triples, mults, name: str) -> Pasture:
     """base pasture with num_new new free generators, modulo the given
     additive triples (t1 + t2 + t3 = 0) and multiplicative 2-term relations
     (u + v = 0, i.e. u = -v).  Each term is (base_element_or_None,
@@ -10493,7 +10562,7 @@ def _blz_build(base: "Pasture", num_new: int, triples, mults, name: str) -> "Pas
     return P
 
 
-def _blz_e(P: "Pasture", *factors) -> PastureElement:
+def _blz_e(P: Pasture, *factors) -> PastureElement:
     """Product of base-pasture elements (helper for entry definitions)."""
     out = P.one()
     for f in factors:
@@ -10501,16 +10570,16 @@ def _blz_e(P: "Pasture", *factors) -> PastureElement:
     return out
 
 
-def weak_sign() -> "Pasture":
-    """The weak sign hyperfield W = F_3 (x) S (BLZ FP2, appendix entry
-    Fsign): a foundation, e.g. of the direct sum of the Fsign matroid with
+def weak_sign() -> Pasture:
+    """The weak sign hyperfield W = F_3 (x) S (the entry Fsign
+    in the appendix of Foundations of matroids, Part 2): a foundation, e.g. of the direct sum of the Fsign matroid with
     PG(2,3)."""
     W = tensor_product(f3(), sign(), name="Weak sign")
     return W
 
 
 def _blz_table():
-    tbl: Dict[str, "Pasture"] = {}
+    tbl: Dict[str, Pasture] = {}
     F1 = f1()
 
     def one():
@@ -10753,7 +10822,7 @@ def _blz_table():
     return tbl
 
 
-_BLZ_CACHE: Optional[Dict[str, "Pasture"]] = None
+_BLZ_CACHE: Optional[Dict[str, Pasture]] = None
 
 
 # Entries that differ from, or disagree with, the printed appendix.
@@ -10768,8 +10837,9 @@ _BLZ_NOTES = {
 }
 
 
-def blz_pastures() -> Dict[str, "Pasture"]:
-    """All pastures of the BLZ FP2 appendix, keyed by their appendix tags."""
+def blz_pastures() -> Dict[str, Pasture]:
+    """All pastures in the appendix of Baker--Lorscheid--Zhang, Foundations of
+    matroids, Part 2, as a dictionary {tag: pasture}."""
     global _BLZ_CACHE
     if _BLZ_CACHE is None:
         _BLZ_CACHE = _blz_table()
@@ -10778,7 +10848,7 @@ def blz_pastures() -> Dict[str, "Pasture"]:
     return dict(_BLZ_CACHE)
 
 
-def blz(tag: str) -> "Pasture":
+def blz(tag: str) -> Pasture:
     """The pasture with the given tag in the appendix of Baker--Lorscheid--
     Zhang, "Foundations of matroids Part 2" (e.g. blz('F21a'), blz('FPappus')).
     Where the entry differs from the printed one, or disagrees with a printed

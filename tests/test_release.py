@@ -901,6 +901,49 @@ class Documentation(unittest.TestCase):
         self.assertEqual(lines, set(map(frozenset, fd.nonbases(fd.nonfano_matroid()))))
         self.assertEqual(lines | {frozenset({4, 5, 6})}, set(map(frozenset, fd.nonbases(fd.fano_matroid()))))
 
+    def test_reference(self):
+        """The reference page contains everything in the package, and its links work."""
+        import tempfile
+        env = {"__name__": "make_reference", "__file__": os.path.join(ROOT, "tour", "make_reference.py")}
+        exec(compile(read("tour/make_reference.py"), "make_reference.py", "exec"), env)
+        found, second = env["public_objects"]()
+        self.assertEqual(sorted(env["assigned_names"]()), sorted(found), "Add new functions to TOPICS in tour/make_reference.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(env["build"](tmp), encoding="utf-8") as f:
+                page = f.read()
+        self.assertNotRegex(page, r"@[A-Z]+@")
+        self.assertIn(fd.__version__, page)
+        ids = re.findall(r" id='([^']+)'", page)
+        self.assertEqual(len(ids), len(set(ids)))
+        for target in re.findall(r"href='#([^']+)'", page):
+            self.assertIn(target, ids)
+        for name in [*found, *(n for names in second.values() for n in names)]:
+            self.assertRegex(page, rf"data-name='[^']*\b{name}\b[^']*'")
+        for name, rank, size, foundation in [("oxley_R8", 4, 8, "D \u2297 D"), ("fano_matroid", 3, 7, "F_2"), ("oxley_S_5_6_12", 6, 12, "F_3")]:
+            self.assertRegex(page, rf"id='{name}' .*?</code></td><td>{rank}</td><td>{size}</td><td>{foundation}</td>")
+        # tags are balanced
+        for tag in ("details", "summary", "div", "section", "table", "tr", "dl", "ul", "code", "pre", "p", "span", "h4"):
+            self.assertEqual(len(re.findall(rf"<{tag}[ >]", page)), page.count(f"</{tag}>"), tag)
+
+    def test_descriptions(self):
+        """Everything has a description, and the examples in them are right."""
+        import doctest
+        import inspect
+        for name, o in vars(fd).items():
+            if name.startswith("_") or getattr(o, "__module__", None) != fd.__name__:
+                continue
+            self.assertTrue((inspect.getdoc(o) or "").strip(), name)
+            if inspect.isclass(o):
+                for n, v in vars(o).items():
+                    f = v.fget if isinstance(v, property) else getattr(v, "__func__", v)
+                    if not n.startswith("_") and inspect.isfunction(f):
+                        self.assertTrue((f.__doc__ or "").strip(), f"{name}.{n}")
+        result = doctest.testmod(fd, extraglobs={"fd": fd})
+        self.assertEqual(result.failed, 0)
+        self.assertGreater(result.attempted, 15)
+        M = fd.oxley_R8()
+        self.assertEqual(str(M.show_hexagons()), str(fd.foundation(M).show_hexagons()))
+
     def test_macaulay2_table(self):
         """The Python side of the table in the last section of the tutorial."""
         table = read("FOUNDATION_TUTORIAL.md").split("## 14. Coming from Macaulay2")[1]

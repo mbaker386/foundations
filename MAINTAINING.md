@@ -25,7 +25,7 @@ To run the tests on your own computer: `python3 tests/run_all.py`.
 | `FOUNDATION_TUTORIAL.md` | the tutorial; its examples are checked by the tests |
 | `content/blank/matroids.ipynb` | the blank notebook that opens in the browser |
 | `content/intro.ipynb` | tells people who follow an old link where the blank notebook is |
-| `tour/` | makes the page [A quick tour](https://mbaker386.github.io/foundations/tour/); the examples are in `make_tour.py`, the design in `template.html` |
+| `tour/` | makes the page [A quick tour](https://mbaker386.github.io/foundations/tour/); the examples are in `make_tour.py`, the design in `template.html`. `make_reference.py` makes the page [Reference](https://mbaker386.github.io/foundations/tour/reference.html) from the descriptions in `foundation.py`; a new function has to be added to its list of topics |
 | `notebooks/foundations_colab.ipynb` | the blank notebook for Colab |
 | `tests/` | the tests, and the Macaulay2 data they are compared with; new test files have to be listed in `run_all.py` |
 | `.github/workflows/deploy.yml` | instructions for GitHub: test, build, publish |

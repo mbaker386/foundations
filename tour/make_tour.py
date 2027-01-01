@@ -15,6 +15,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import make_reference                                           # noqa: E402
 sys.path.insert(0, ROOT)
 
 PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.1/full/"      # the version that the notebook site uses
@@ -274,6 +277,7 @@ def build(folder: str) -> str:
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)
     shutil.copy(os.path.join(ROOT, "foundation.py"), folder)
+    make_reference.build(folder)                                # reference.html, next to this page
     return path
 
 

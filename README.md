@@ -78,9 +78,10 @@ which you can put next to your own files.
 
 ## Learning more
 
-The **[tutorial](FOUNDATION_TUTORIAL.md)** covers everything, with examples and
-exercises. In Python, `help(fd.identify)` and so on describe the individual
-functions. Changes between versions are listed in [CHANGELOG.md](CHANGELOG.md).
+The **[tutorial](FOUNDATION_TUTORIAL.md)** explains the package, with examples and
+exercises. The **[reference](https://mbaker386.github.io/foundations/tour/reference.html)**
+lists all functions by topic. In Python, `help(fd.identify)` and so on show the same
+descriptions. Changes between versions are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Correctness
 
