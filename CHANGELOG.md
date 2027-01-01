@@ -1,5 +1,58 @@
 # Changelog
 
+## 2026.12.31.8
+
+(Versions 2026.12.31.6 and 2026.12.31.7 were drafts that were not published.)
+
+### New
+
+- The slim reflection: `slim_reflection(P)` identifies b and c whenever a + b = 1 and
+  a + c = 1, until every unit has at most one partner. The result has the same morphisms
+  to fields and to all other slim pastures. `slim_reflection_trace(P)` shows the steps, and
+  can prove that there are no morphisms to fields. See also `is_slim` and `is_utc`.
+- Symmetries: `matroid_automorphism_group(M)` finds the automorphisms of a matroid,
+  `induced_automorphism(M, g)` the automorphism of the foundation that comes from one
+  of them, and `foundation_action(M)` the image and the kernel of this homomorphism,
+  and the orbits on representations, orientations and rays of the reduced Dressian.
+  (`automorphisms(M)` still lists the automorphisms of the foundation.)
+- Extensions: `extension_profile(i, q)` tells which representations of a minor extend
+  to the whole matroid and in how many ways, and `iter_extensions(i, phi)` finds the
+  extensions of one of them.
+- `iter_morphisms(P, Q)` gives morphisms one at a time.
+- Pastures can be described by their hexagons: `pasture(..., hexagons=[...])`, with a
+  pair of elements or all six labels for each hexagon. `P.generator_images` and
+  `P.element("a*b^-1")` relate the labels to the result, and `P.is_hexagon(...)` checks
+  six labels in a given pasture.
+- The labels given to `pasture(...)` are saved by `to_json`.
+- Hexagons with common elements: `P.show_hexagons(overlap=True)`,
+  `P.show_hexagon_pair(i, j)`, `P.hexagon_incidence_graph()` and `P.hexagon_overlaps()`.
+
+(The two items on hexagons were suggested by Cooper Kofron.)
+
+### Changed
+
+- `nonrepresentability_certificate(M)` finds a second kind of proof, with two relations
+  a + b = 1 and a + ab = 1, if no cross-ratio equals 1. So there is now a certificate
+  for `r9a_matroid()` and `r9b_matroid()`, where the answer was `None` before. Use
+  `method="cross_ratio"` for the old behavior. Certificates have a `kind`, and
+  `verify()` checks them.
+- `num_morphisms` counts without making a list. It is faster and needs much less
+  memory, and it multiplies the numbers for the factors of a tensor product.
+
+### Corrected
+
+- Pictures of hexagons had wrong labels if an element has several partners in the same
+  hexagon, for example 1 in the sign hyperfield, where all six labels were 1. This
+  concerned the sign hyperfield and six pastures of the Baker-Lorscheid-Zhang appendix
+  (F20a, F21e, F21f, F42a, F53b, F63a). Only the pictures were wrong.
+- If the generators given to `pasture(...)` had names such as t1 or z1, then the same
+  name could be used for another element in the output. Now other names are chosen.
+  Conflicting `free_basis_names` are rejected.
+- Coordinates and exponents have to be integers. Fractions were silently rounded.
+- The package can still be installed after February 18, 2027, when the old way of stating
+  the license in `pyproject.toml` will no longer be supported. (Building the package now
+  requires setuptools 77 or later, which pip gets by itself.)
+
 ## 2026.12.31.5
 
 - The notebooks for the browser and for Colab are now blank, apart from a cell that

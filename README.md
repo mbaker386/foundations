@@ -39,10 +39,14 @@ Dressian of M looks like.
   isomorphism.
 - Find all representations over a finite field, and all orientations, up to
   rescaling.
-- Prove that a matroid is not representable over any field, by finding a
-  cross-ratio equal to 1.
+- Prove that certain matroids are not representable over any field, by finding
+  relations between cross-ratios that are impossible in a field.
+- Find out which representations of a minor extend to the whole matroid.
+- Compute the automorphism group of a matroid, and its orbits on representations,
+  orientations and rays of the Dressian.
 - Compute morphisms, isomorphisms, tensor products, products, universal rings
-  and lifts of pastures.
+  and lifts of pastures, and the slim reflection, a quotient with the same
+  morphisms to fields.
 - Compute reduced Dressians as polyhedral fans.
 - Construct matroids from bases, circuits, hyperplanes, graphs, gain graphs, or
   matrices over ℚ and GF(q). The named matroids in the appendix of Oxley's book

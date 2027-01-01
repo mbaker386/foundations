@@ -289,8 +289,11 @@ class Recognition(unittest.TestCase):
             F, P = fd.canonical_foundation(M), fd.as_pasture(M)
             self.assertEqual(F.cross_ratio(a, b, x, y, J=c.J), P.one())
             self.assertFalse(any(fd.is_representable(M, q) for q in (2, 3, 4, 5, 7, 8, 9)))
-        for M in (fd.pappus_matroid(), fd.r9a_matroid(), fd.uniform_matroid(2, 6)):
+        for M in (fd.pappus_matroid(), fd.uniform_matroid(2, 6)):
             self.assertIsNone(fd.nonrepresentability_certificate(M))
+        # no cross-ratio equals 1, but there is a proof of the second kind
+        self.assertIsNone(fd.nonrepresentability_certificate(fd.r9a_matroid(), method="cross_ratio"))
+        self.assertEqual(fd.nonrepresentability_certificate(fd.r9a_matroid()).kind, "two_relations")
 
 
 class R8(unittest.TestCase):

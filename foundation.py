@@ -13,6 +13,8 @@ Foundations of matroids, pastures, and their morphisms, in a single file.
     fd.representations(M, 8)          # the same, as matrices
     fd.orientations(M)                # reorientation classes, as chirotopes
     fd.reduced_dressian(M)            # Hom(F, T), a polyhedral fan
+    fd.foundation_action(M)           # the symmetries of M and what they act on
+    fd.extension_profile(fd.minor_hom(M, delete={0}), 7)     # which representations extend?
     print(fd.nonrepresentability_certificate(fd.vamos_matroid()))
 
 Functions that expect a pasture also accept a foundation or a matroid.
@@ -30,12 +32,13 @@ which is used to display polynomials and matrices and to factor integers.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from itertools import combinations, product, permutations
+from itertools import chain, combinations, count, islice, product, permutations
 from collections import defaultdict, deque
 from fractions import Fraction
-from typing import Dict, Hashable, Iterable, List, Optional, Sequence, Set, Tuple, Union, Protocol
+from html import escape as _escape
+from typing import Callable, Dict, Hashable, Iterable, Iterator, List, Optional, Sequence, Set, Tuple, Union, Protocol
 
-__version__ = "2026.12.31.5"
+__version__ = "2026.12.31.8"
 
 import heapq
 import math
@@ -1863,6 +1866,54 @@ def _display_orbits(hexagon_orbits):
     return out
 
 
+def _accept_in_basis(W: List[List[int]], k: int, f: Sequence[int]) -> Optional[List[List[int]]]:
+    """W is a unimodular matrix taking the first k elements of a basis to
+    e_0, ..., e_(k-1).  Returns a new one taking f to e_k as well, or None if f
+    is not primitive modulo the first k elements."""
+    r = len(W)
+    nz = [(j, c) for j, c in enumerate(f) if c]
+    w = [sum(row[j] * c for j, c in nz) for row in W]
+    if math.gcd(*w[k:]) != 1:
+        return None
+    W = [row[:] for row in W]
+    while True:
+        nz = [i for i in range(k, r) if w[i]]
+        p = min(nz, key=lambda i: abs(w[i]))
+        if len(nz) == 1:
+            break
+        for i in nz:
+            if i != p:
+                q = w[i] // w[p]
+                w[i] -= q * w[p]
+                W[i] = [a - q * b for a, b in zip(W[i], W[p])]
+    if w[p] < 0:
+        W[p] = [-a for a in W[p]]
+    W[k], W[p] = W[p], W[k]
+    w[k], w[p] = w[p], w[k]
+    w[k] = 1
+    for i in range(k):
+        if w[i]:
+            c = w[i]
+            W[i] = [a - c * b for a, b in zip(W[i], W[k])]
+    return W
+
+
+def _basis_among(ntors: int, r: int, elements: Iterable[Sequence[int]]) -> Optional[Tuple[List[List[int]], List[Tuple[int, ...]]]]:
+    """A basis of the free part consisting of some of the given elements,
+    preferring the first ones, in the form used by _choose_free_basis.  None if
+    a greedy choice does not give a basis."""
+    W = [[int(i == j) for j in range(r)] for i in range(r)]
+    torsion_parts: List[Tuple[int, ...]] = []
+    for x in elements:
+        if len(torsion_parts) == r:
+            break
+        new = _accept_in_basis(W, len(torsion_parts), x[ntors:])
+        if new is not None:
+            W = new
+            torsion_parts.append(tuple(x[:ntors]))
+    return (W, torsion_parts) if len(torsion_parts) == r else None
+
+
 def _choose_free_basis(ntors: int, r: int, hexagon_orbits) -> Optional[Tuple[List[List[int]], List[Tuple[int, ...]]]]:
     """A basis of the free part of the unit group consisting of fundamental
     elements, as far as possible.
@@ -1882,37 +1933,8 @@ def _choose_free_basis(ntors: int, r: int, hexagon_orbits) -> Optional[Tuple[Lis
         W = [[1 if i == j else 0 for j in range(r)] for i in range(r)]
         tors: List[Tuple[int, ...]] = []
 
-        def image(W, x):
-            f = x[ntors:]
-            nz = [(j, c) for j, c in enumerate(f) if c]
-            return [sum(row[j] * c for j, c in nz) for row in W]
-
         def accept(W, k, x):
-            """New W with x -> e_k, or None if x is not primitive mod the first k."""
-            w = image(W, x)
-            if math.gcd(*w[k:]) != 1:
-                return None
-            W = [row[:] for row in W]
-            while True:
-                nz = [i for i in range(k, r) if w[i]]
-                p = min(nz, key=lambda i: abs(w[i]))
-                if len(nz) == 1:
-                    break
-                for i in nz:
-                    if i != p:
-                        q = w[i] // w[p]
-                        w[i] -= q * w[p]
-                        W[i] = [a - q * b for a, b in zip(W[i], W[p])]
-            W[k], W[p] = W[p], W[k]
-            w[k], w[p] = w[p], w[k]
-            if w[k] < 0:
-                W[k] = [-a for a in W[k]]
-                w[k] = 1
-            for i in range(k):
-                if w[i]:
-                    c = w[i]
-                    W[i] = [a - c * b for a, b in zip(W[i], W[k])]
-            return W
+            return _accept_in_basis(W, k, x[ntors:])
 
         for both in (True, False):
             for orb in orbits:
@@ -2311,16 +2333,17 @@ class Pasture:
     # from, or labels read from a file.  See _CrossRatioLabels.
     _foundation = None
     _labels = None
+    _generator_images = None
 
     def __post_init__(self) -> None:
         # Canonicalize: drop trivial (modulus-1) torsion coordinates.
-        mods = [int(d) for d in self.torsion_moduli]
+        mods = [operator.index(d) for d in self.torsion_moduli]
         if any(d == 1 for d in mods):
             keep = [i for i, d in enumerate(mods) if d != 1]
             old_n = len(mods)
 
             def strip(elt):
-                elt = tuple(int(x) for x in elt)
+                elt = tuple(map(operator.index, elt))
                 return tuple(elt[i] for i in keep) + elt[old_n:]
 
             if self.epsilon is not None:
@@ -2335,6 +2358,7 @@ class Pasture:
             raise ValueError("torsion_basis_names must match torsion_moduli in length")
         if not self.torsion_basis_names:
             self.torsion_basis_names = tuple(f"t{i+1}" for i in range(len(self.torsion_moduli)))
+        self.torsion_basis_names = tuple(self.torsion_basis_names)
         self.free_basis_names = tuple(self.free_basis_names)
         self.ntors: int = len(self.torsion_moduli)         # number of torsion coordinates
         self.free_rank: int = len(self.free_basis_names)   # number of free coordinates
@@ -2406,9 +2430,30 @@ class Pasture:
             out[nm] = self.free_basis_element(i)
         return out
 
+    @property
+    def generator_images(self) -> Dict[str, PastureElement]:
+        """For a pasture made with presented_pasture: which element each of the
+        given generators stands for, including those which are not needed.
+        For a slim reflection: the images of the elements that have names in the
+        original pasture.  Otherwise the same as basis_dict()."""
+        return dict(self._generator_images) if self._generator_images is not None else self.basis_dict()
+
+    def element(self, expr: str) -> PastureElement:
+        """The element given by a monomial such as "-x*y^-1" in the generators,
+        in coordinates.  Besides the names used for printing, those in
+        generator_images can be used."""
+        names = {**self.generator_images, **self.basis_dict()}
+        sign, *exponents = _parse_group_word_in_presentation(expr, list(names))
+        out = self.pow(self.epsilon, sign)
+        for x, e in zip(names.values(), exponents):
+            if e:
+                out = self.mul(out, self.pow(x, e))
+        return out
+
     def normalize(self, elt: Sequence[int]) -> PastureElement:
-        """The coordinates of the element, with torsion coordinates reduced."""
-        elt = tuple(map(int, elt))
+        """The coordinates of the element, with torsion coordinates reduced.
+        Coordinates have to be integers; 1/2, say, is not rounded to 0."""
+        elt = tuple(map(operator.index, elt))
         if len(elt) != self.ntors + self.free_rank:
             raise ValueError(f"Expected element of length {self.ntors + self.free_rank}, got {len(elt)}")
         return self._reduced(elt)
@@ -2432,8 +2477,8 @@ class Pasture:
         return self.mul(a, self.inv(b))
 
     def pow(self, a: PastureElement, n: int) -> PastureElement:
-        """The power a^n."""
-        n = int(n)
+        """The power a^n, for an integer n."""
+        n = operator.index(n)
         return self._reduced(tuple([x * n for x in a]))
 
     def scal(self, n: int, a: PastureElement) -> PastureElement:
@@ -2481,6 +2526,23 @@ class Pasture:
             (eps_x_over_y, y_inv),
         ])
 
+    def hexagon_cycle(self, i: int) -> Tuple[PastureElement, ...]:
+        """The six labels of the hexagon self.hexagons[i] in cyclic order.
+
+        Labels 1 and 2, 3 and 4, 5 and 6 have sum 1, labels 2 and 3, 4 and 5,
+        6 and 1 have product 1, and labels 1, 3, 5 have product -1, as have
+        labels 2, 4, 6.  An element can occur more than once."""
+        return _cycle_from_pair(self, self.hexagons[i][0])
+
+    def is_hexagon(self, labels: Sequence[Union[str, PastureElement]]) -> bool:
+        """Are these the six labels of a hexagon of the pasture, in cyclic
+        order, starting at an edge that joins two elements with sum 1?  Labels
+        are monomials such as "-x*y^-1", or elements in coordinates."""
+        if isinstance(labels, str) or len(labels) != 6:
+            raise ValueError("is_hexagon expects six labels")
+        cycle = tuple(self.element(x) if isinstance(x, str) else self.normalize(x) for x in labels)
+        return self.is_fundamental_pair(cycle[:2]) and cycle == _cycle_from_pair(self, cycle[:2])
+
     def is_fundamental_pair(self, pair: PasturePair) -> bool:
         """Does the pair satisfy a + b = 1?"""
         a, b = self.normalize(pair[0]), self.normalize(pair[1])
@@ -2497,21 +2559,16 @@ class Pasture:
     def fe_generates(self) -> bool:
         """Does {fundamental elements} together with epsilon generate the
         multiplicative group?  (Automatic for foundations of matroids.)"""
+        cached = getattr(self, "_fe_generates_cache", None)
+        if cached is not None:
+            return cached
         n = self.ntors + self.free_rank
-        cols: List[List[int]] = []
-        for x in self._fundamental_elements:
-            cols.append(list(x))
-        cols.append(list(self.epsilon))
-        for i, d in enumerate(self.torsion_moduli):
-            col = [0] * n
-            col[i] = d
-            cols.append(col)
-        if not cols:
-            return n == 0
-        A_rows = [[c[i] for c in cols] for i in range(n)]
-        diag, _ = _snf_diag_with_row_transform(A_rows)
+        cols = [list(x) for x in self._fundamental_elements] + [list(self.epsilon)]
+        cols += [[d if k == i else 0 for k in range(n)] for i, d in enumerate(self.torsion_moduli)]
+        diag, _ = _snf_diag_with_row_transform([[c[i] for c in cols] for i in range(n)]) if n else ([], None)
         nz = [d for d in diag if d != 0]
-        return len(nz) == n and all(d == 1 for d in nz)
+        self._fe_generates_cache = len(nz) == n and all(d == 1 for d in nz)
+        return self._fe_generates_cache
 
     # formatting / parsing
     def format_group(self) -> str:
@@ -2816,12 +2873,46 @@ def _additive_pair_from_relation(rel: str, generators: Sequence[str], projector)
     return (u, v)
 
 
+def _read_hexagon_rows(hexagons, generators: Sequence[str]) -> Tuple[List[Tuple[List[int], List[int]]], List[List[int]], List[str], List[str]]:
+    """The rows of the argument ``hexagons`` of presented_pasture as
+    (pairs, relations, sums, products): pairs of words with sum 1, words that
+    should be 1, and the same relations as text."""
+    pairs, relations, sums, products = [], [], [], []
+    n = 1 + len(generators)
+    for k, row in enumerate(hexagons):
+        where = f"hexagons[{k}]"
+        if isinstance(row, str) or not hasattr(row, "__len__") or len(row) not in (2, 6):
+            raise ValueError(f"{where}: expected a tuple with 2 entries (a, b), meaning a + b = 1, or with the 6 entries "
+                             f"of a hexagon in cyclic order; got {row!r}")
+        words = []
+        for x in row:
+            if not isinstance(x, str) or x.strip() == "0":
+                raise ValueError(f"{where}: each entry should be a string with a monomial in the generators, such as "
+                                 f"'-x*y^-1'; got {x!r}")
+            try:
+                words.append(_parse_group_word_in_presentation(x, generators))
+            except ValueError as error:
+                raise ValueError(f"{where}: {error}") from None
+        pairs.append((words[0], words[1]))
+        texts = [f"({x.strip()})" if re.search(r"\W", x.strip()) else x.strip() for x in row]
+        sums.append(f"{texts[0]} + {texts[1]} = 1")
+        if len(row) == 6:
+            a, b, c, d, e, f = words
+            minus_one = [1] + [0] * (n - 1)
+            relations += [[x + y for x, y in zip(*w)] for w in ((b, c), (d, e), (f, a))]
+            relations.append([x + y + z - m for x, y, z, m in zip(a, c, e, minus_one)])
+            ta, tb, tc, td, te, tf = texts
+            products += [f"{tb}*{tc} = 1", f"{td}*{te} = 1", f"{tf}*{ta} = 1", f"{ta}*{tc}*{te} = -1"]
+    return pairs, relations, sums, products
+
+
 def presented_pasture(
     *,
     name: str,
     generators: Sequence[str],
     additive_relations: Sequence[str] = tuple(),
     multiplicative_relations: Sequence[str] = tuple(),
+    hexagons: Sequence[Sequence[str]] = tuple(),
     free_basis_names: Optional[Sequence[str]] = None,
     metadata: Optional[Dict[str, str]] = None,
 ) -> Pasture:
@@ -2842,6 +2933,21 @@ def presented_pasture(
         "x^3 = -1"
         "A*B*C = D*E"
         "x/(y*z) = 1"
+
+    Hexagons can be given in two ways, with monomials as entries:
+        ("x", "x^2")                      means x + x^2 = 1;
+        ("a", "b", "c", "d", "e", "f")    are the labels of a hexagon in cyclic
+    order, starting at an edge that joins two elements with sum 1.  This means
+    a + b = c + d = e + f = 1, bc = de = fa = 1 and ace = bdf = -1.  A label
+    stands for the same element wherever it occurs.  Different labels may turn
+    out to be equal.
+
+        >>> G = fd.pasture(name="Golden", generators=["x"], hexagons=[("x", "x^2")])
+        >>> P = fd.pasture(name="Glued", generators=list("abcdefghij"),
+        ...                hexagons=[tuple("abcdef"), tuple("aghijf")])
+
+    Some generators may not be needed.  P.generator_images says which element
+    of the pasture P each of them stands for.
 
     Generators need different names, made of letters, digits and underscores.
     The names eps and epsilon stand for -1.
@@ -2865,16 +2971,47 @@ def presented_pasture(
         lhs_w = _parse_group_word_in_presentation(lhs, gens)
         rhs_w = _parse_group_word_in_presentation(rhs, gens)
         relation_rows.append([lhs_w[i] - rhs_w[i] for i in range(1 + len(gens))])
+    hexagon_pairs, hexagon_relations, sums, products = _read_hexagon_rows(hexagons, gens)
+    relation_rows += hexagon_relations
     # relation matrix: rows = generators (eps first), columns = relations
     A_rows = [[row[i] for row in relation_rows] for i in range(1 + len(gens))]
     G = SmithCokernelGroup(A_rows, torsion_prefix="t", free_prefix="z")
-    images = {G.project_items(((i + 1, 1),)): nm for i, nm in reversed(list(enumerate(gens)))}
+    if hexagons and G.free_rank and free_basis_names is None:
+        # use the first possible labels as generators
+        choice = _basis_among(G.ntors, G.free_rank, [G.project_items(((i + 1, 1),)) for i in range(len(gens))])
+        if choice is not None:
+            G._change_free_basis(*choice)
+    generator_images = {nm: G.project_items(((i + 1, 1),)) for i, nm in enumerate(gens)}
+    images = {x: nm for nm, x in reversed(list(generator_images.items()))}
     unit = [tuple(1 if j == i else 0 for j in range(G.ntors + G.free_rank)) for i in range(G.ntors + G.free_rank)]
-    torsion_basis_names = [images.get(unit[i], G.torsion_basis_names[i]) for i in range(G.ntors)]
+    # A supplied label remains usable even if its generator was eliminated.
+    # Use it as a basis name only for the element it actually represents.
+    reserved = set(gens)
+    if free_basis_names is not None:
+        if len(free_basis_names) != G.free_rank:
+            raise ValueError("free_basis_names must have length equal to the free rank of the presented unit group")
+        if len(set(free_basis_names)) != G.free_rank:
+            raise ValueError("free_basis_names must be distinct")
+        for i, nm in enumerate(free_basis_names):
+            if nm in ("eps", "epsilon") or not re.fullmatch(r"[^\W\d]\w*", nm):
+                raise ValueError(f"Invalid free basis name {nm!r}")
+            if nm in generator_images and generator_images[nm] != unit[G.ntors + i]:
+                raise ValueError(f"Free basis name {nm!r} already denotes a different generator")
+        reserved.update(free_basis_names)
+
+    def basis_name(i, fallback):
+        if unit[i] in images:
+            return images[unit[i]]
+        prefix, number = fallback[0], int(fallback[1:])
+        while fallback in reserved or f"{prefix}_{number}" in reserved:
+            number += 1
+            fallback = f"{prefix}{number}"
+        reserved.add(fallback)
+        return fallback
+
+    torsion_basis_names = [basis_name(i, nm) for i, nm in enumerate(G.torsion_basis_names)]
     if free_basis_names is None:
-        free_basis_names = [images.get(unit[G.ntors + i], G.free_basis_names[i]) for i in range(G.free_rank)]
-    if len(free_basis_names) != G.free_rank:
-        raise ValueError("free_basis_names must have length equal to the free rank of the presented unit group")
+        free_basis_names = [basis_name(G.ntors + i, nm) for i, nm in enumerate(G.free_basis_names)]
 
     def projector(word: Sequence[int]) -> PastureElement:
         return G.project_word(word)
@@ -2884,8 +3021,9 @@ def presented_pasture(
     epsilon = projector(eps_basis)
 
     rep_pairs = [_additive_pair_from_relation(rel, gens, projector) for rel in additive_relations]
-    rel_strings = tuple(list(multiplicative_relations) + list(additive_relations))
-    return Pasture(
+    rep_pairs += [(projector(a), projector(b)) for a, b in hexagon_pairs]
+    rel_strings = tuple(list(multiplicative_relations) + products + list(additive_relations) + sums)
+    P = Pasture(
         name=name,
         torsion_moduli=tuple(G.torsion_moduli),
         torsion_basis_names=tuple(torsion_basis_names),
@@ -2895,6 +3033,8 @@ def presented_pasture(
         relation_strings=rel_strings,
         metadata=metadata or {},
     )
+    P._generator_images = {nm: P.normalize(x) for nm, x in generator_images.items()}
+    return P
 
 
 def pasture(**kwargs) -> Pasture:
@@ -3275,16 +3415,12 @@ def _apply_torsion_map(P: "Pasture", Q: "Pasture", psi_imgs: Sequence[PastureEle
     return out
 
 
-def _torsion_hom_list(P: "Pasture", Q: "Pasture") -> List[Tuple[PastureElement, ...]]:
-    """All homomorphisms T(P) -> T(Q) (as tuples of images of the invariant-
-    factor generators of T(P)) sending eps_P to eps_Q."""
-    per_gen = [_torsion_images_of_order_dividing(Q, a) for a in P.torsion_moduli]
-    out: List[Tuple[PastureElement, ...]] = []
-    for combo in product(*per_gen) if per_gen else [tuple()]:
-        psi = tuple(combo)
+def _iter_torsion_homs(P: "Pasture", Q: "Pasture") -> Iterator[Tuple[PastureElement, ...]]:
+    """The homomorphisms T(P) -> T(Q) (as tuples of images of the invariant-
+    factor generators of T(P)) sending eps_P to eps_Q, one at a time."""
+    for psi in product(*[_torsion_images_of_order_dividing(Q, a) for a in P.torsion_moduli]):
         if _apply_torsion_map(P, Q, psi, P.epsilon) == Q.epsilon:
-            out.append(psi)
-    return out
+            yield psi
 
 
 # ---- dependency coefficients over Z ----
@@ -3346,7 +3482,7 @@ class _FRSCheck:
 
 class _FRSData:
     __slots__ = ("lattice", "rules", "checks_by_level", "A_free_cols", "A_tors_cols",
-                 "snf_diag", "snf_U", "snf_V", "p_counts")
+                 "snf_diag", "snf_U", "snf_V", "p_counts", "denominator", "inverse")
 
     def __init__(self):
         self.lattice: List[PastureElement] = []
@@ -3358,6 +3494,25 @@ class _FRSData:
         self.snf_U = None
         self.snf_V = None
         self.p_counts = (0, 0, 0)  # (#type1, #type2, #type3)
+        self.denominator = 1       # inverse / denominator is the inverse of the matrix A
+        self.inverse: List[List[int]] = []
+
+    def is_basis(self) -> bool:
+        """Do the lattice elements form a basis of the free part, and not just
+        a sublattice of finite index?"""
+        return all(d == 1 for d in self.snf_diag)
+
+    def coefficients(self, P: "Pasture", elt: PastureElement) -> Tuple[int, List[int], PastureElement]:
+        """(c0, cs, tau) with c0 > 0 smallest such that elt^c0 is tau times the
+        product of the x_i^cs[i], where tau is a torsion element."""
+        if not P.free_rank:
+            return 1, [], elt
+        fe = _free_part(P, elt)
+        cs = [_dot(row, fe) for row in self.inverse]
+        g = math.gcd(self.denominator, *cs)
+        c0 = self.denominator // g
+        cs = [x // g for x in cs]
+        return c0, cs, P.mul(P.pow(elt, c0), P.inv(_combination_element(P, cs, self.lattice)))
 
 
 def _combination_element(P: "Pasture", coeffs: Sequence[int], elts: Sequence[PastureElement]) -> PastureElement:
@@ -3482,38 +3637,24 @@ def _full_rank_sublattice(P: "Pasture") -> _FRSData:
     diag, U, V = _smith_decomp_full(A_rows)
     data.snf_diag, data.snf_U, data.snf_V = diag, U, V
 
-    # every unused hexagon becomes a constraint check, assigned to the
-    # earliest level at which both members are determined
     # A^{-1} = V D^{-1} U, with a common denominator
     c_all = diag[-1] if r else 1
-    Ainv = [[sum(V[i][k] * (c_all // diag[k]) * U[k][j] for k in range(r)) for j in range(r)] for i in range(r)]
+    data.denominator = c_all
+    data.inverse = [[sum(V[i][k] * (c_all // diag[k]) * U[k][j] for k in range(r)) for j in range(r)] for i in range(r)]
 
-    def coeff_data(elt: PastureElement):
-        if r == 0:
-            return 1, [0] * r, elt
-        fe = _free_part(P, elt)
-        c0 = c_all
-        cs = [_dot(row, fe) for row in Ainv]
-        g = c0
-        for x in cs:
-            g = math.gcd(g, abs(x))
-        if g > 1:
-            c0 //= g
-            cs = [x // g for x in cs]
-        # tau = c0*elt - sum cs_i x_i  (torsion)
-        tau = P.mul(P.pow(elt, c0), P.inv(_combination_element(P, cs, data.lattice)))
-        return c0, cs, tau
-
+    # every unused hexagon becomes a constraint check, assigned to the
+    # earliest level at which both members are determined
     for hi in remaining:
         u, v = P.hexagons[hi][0]
-        c0, cu, tau_u = coeff_data(u)
-        d0, cv, tau_v = coeff_data(v)
-        support = [i + 1 for i in range(r) if cu[i] != 0 or cv[i] != 0]
-        level = max(support) if support else 0
+        c0, cu, tau_u = data.coefficients(P, u)
+        d0, cv, tau_v = data.coefficients(P, v)
+        level = max((i + 1 for i in range(r) if cu[i] or cv[i]), default=0)
         data.checks_by_level[level].append(_FRSCheck(c0, cu, tau_u, d0, cv, tau_v, level))
 
     P._frs_cache = data
     return data
+
+
 # ---- depth-first search and assembly (Algorithms 3 + Section 4.4) ----
 
 
@@ -3563,10 +3704,12 @@ def _solve_scalar_in_group(Q: "Pasture", d: int, w: PastureElement) -> List[Past
     return out
 
 
-def _assemble_homs(P: "Pasture", Q: "Pasture", frs: "_FRSData", psi: Sequence[PastureElement],
-                   ys: Sequence[PastureElement], lift_cap: int = 100000) -> List["PastureMorphism"]:
-    """All group homomorphisms f: P^x -> Q^x with f = psi on torsion and
-    f(x_i) = ys[i] for the full-rank sublattice elements x_i."""
+def _iter_lifts(P: "Pasture", Q: "Pasture", frs: "_FRSData", psi: Sequence[PastureElement],
+                ys: Sequence[PastureElement], lift_cap: int = 100000) -> Iterator["PastureMorphism"]:
+    """The group homomorphisms f: P^x -> Q^x with f = psi on torsion and
+    f(x_i) = ys[i] for the full-rank sublattice elements x_i, one at a time.
+    There can be more than one if the x_i do not form a basis of the free
+    part."""
     r = P.free_rank
     # ytilde_i = y_i - psi(pi_T(x_i))
     ytilde: List[PastureElement] = []
@@ -3590,7 +3733,7 @@ def _assemble_homs(P: "Pasture", Q: "Pasture", frs: "_FRSData", psi: Sequence[Pa
         d = frs.snf_diag[k]
         sols = _solve_scalar_in_group(Q, d, W[k])
         if not sols:
-            return []
+            return
         solution_sets.append(sols)
         total *= len(sols)
         if total > lift_cap:
@@ -3598,8 +3741,7 @@ def _assemble_homs(P: "Pasture", Q: "Pasture", frs: "_FRSData", psi: Sequence[Pa
                 f"More than {lift_cap} candidate lifts in morphism assembly; "
                 "this pasture pair is outside the intended range of the algorithm.")
     U = frs.snf_U
-    out: List[PastureMorphism] = []
-    for combo in product(*solution_sets) if solution_sets else [tuple()]:
+    for combo in product(*solution_sets):
         # H = Z . U : free-generator images
         H: List[PastureElement] = []
         for j in range(r):
@@ -3609,8 +3751,7 @@ def _assemble_homs(P: "Pasture", Q: "Pasture", frs: "_FRSData", psi: Sequence[Pa
                 if c:
                     acc = Q.mul(acc, Q.pow(combo[k], c))
             H.append(acc)
-        out.append(PastureMorphism(P, Q, tuple(psi), tuple(H)))
-    return out
+        yield PastureMorphism(P, Q, tuple(psi), tuple(H))
 
 
 def _element_colors(P: "Pasture") -> Dict[PastureElement, int]:
@@ -3658,23 +3799,33 @@ def _is_sign_hyperfield(Q: "Pasture") -> bool:
     return Q._sign_only() and Q.free_rank == 0 and set(Q.fundamental_pairs) == {((0,), (0,)), ((0,), (1,)), ((1,), (0,))}
 
 
-def _sign_morphisms(P: "Pasture", Q: "Pasture", max_results: Optional[int] = None) -> List["PastureMorphism"]:
-    """All morphisms from P to the sign hyperfield Q.
+# A search yields its results one at a time, so that listing, taking the first
+# few, deciding and counting all use the same code.  Each search accepts
+# conditions ``fixed``, a sequence of pairs (x, y): only the morphisms sending
+# x to y are wanted.
+
+_Fixed = Sequence[Tuple[PastureElement, PastureElement]]
+
+
+def _sign_variables(P: "Pasture") -> Tuple[Dict[int, int], Callable[[PastureElement], int]]:
+    """The generators of P^x whose sign can be -1, numbered, and the function
+    which writes the sign of an element as a linear form over GF(2) in them."""
+    usable = ([i for i in range(P.ntors) if P.torsion_moduli[i] % 2 == 0]
+              + list(range(P.ntors, P.ntors + P.free_rank)))
+    var = {i: k for k, i in enumerate(usable)}
+    return var, lambda x: sum(1 << k for i, k in var.items() if x[i] % 2)
+
+
+def _sign_systems(P: "Pasture", fixed: _Fixed = ()) -> Iterator[List[Tuple[int, int, int]]]:
+    """The morphisms from P to the sign hyperfield, as a disjoint union of
+    solution sets of linear systems over GF(2).
 
     A morphism is a homomorphism s: P^x -> {+1, -1} with s(-1) = -1 such that
     the two members of a fundamental pair are never both negative.  Writing s
-    additively, each s(x) is a linear form over GF(2) in the images of the
-    generators, and the solutions are found by branching on the pairs while
-    maintaining a linear system in reduced form."""
-    nt = P.ntors
-    usable = [i for i in range(nt) if P.torsion_moduli[i] % 2 == 0] + list(range(nt, nt + P.free_rank))
-    var = {i: k for k, i in enumerate(usable)}
-
-    def form(x) -> int:
-        return sum(1 << var[i] for i in usable if x[i] % 2)
-
-    pairs = [(form(a), form(b)) for a, b in P.representative_pairs]
-    results: List[PastureMorphism] = []
+    additively, each s(x) is a linear form in the signs of the generators.
+    The search branches on the pairs while maintaining a linear system in
+    reduced form, as a list of (pivot, form, value)."""
+    _var, form = _sign_variables(P)
 
     def reduce(system, f, c):
         for p, g, d in system:
@@ -3690,22 +3841,11 @@ def _sign_morphisms(P: "Pasture", Q: "Pasture", max_results: Optional[int] = Non
         p = f.bit_length() - 1
         return [(q, g ^ f, d ^ c) if g >> p & 1 else (q, g, d) for q, g, d in system] + [(p, f, c)]
 
-    def finish(system):
-        fixed = {p for p, _g, _d in system}
-        free = [k for k in range(len(usable)) if k not in fixed]
-        for bits in product((0, 1), repeat=len(free)):
-            val = dict(zip(free, bits))
-            for p, g, d in system:
-                val[p] = d ^ (sum(val[k] for k in free if g >> k & 1) & 1)
-            imgs = [(val[var[i]],) if i in var else (0,) for i in range(nt + P.free_rank)]
-            phi = PastureMorphism(P, Q, tuple(imgs[:nt]), tuple(imgs[nt:]))
-            results.append(phi)
-            if max_results and len(results) >= max_results:
-                return True
-        return False
-
     start = impose([], form(P.epsilon), 1)
-    stack = [(start, pairs)] if start is not None else []
+    for x, y in fixed:
+        if start is not None:
+            start = impose(start, form(x), y[0])
+    stack = [(start, [(form(a), form(b)) for a, b in P.representative_pairs])] if start is not None else []
     while stack:
         system, todo = stack.pop()
         while True:
@@ -3734,9 +3874,9 @@ def _sign_morphisms(P: "Pasture", Q: "Pasture", max_results: Optional[int] = Non
         if dead:
             continue
         if not todo:
-            if finish(system):
-                break
+            yield system
             continue
+        # either f is positive, or f is negative and g is positive
         f, g = todo[0]
         neg = impose(system, f, 1)
         if neg is not None:
@@ -3746,53 +3886,63 @@ def _sign_morphisms(P: "Pasture", Q: "Pasture", max_results: Optional[int] = Non
         pos = impose(system, f, 0)
         if pos is not None:
             stack.append((pos, todo[1:]))
-    return results
 
 
-def _morphisms_core(P: "Pasture", Q: "Pasture", find_one: bool = False, find_iso: bool = False,
-                    max_results: Optional[int] = None) -> List["PastureMorphism"]:
-    results: List[PastureMorphism] = []
+def _iter_sign_morphisms(P: "Pasture", Q: "Pasture", fixed: _Fixed = ()) -> Iterator["PastureMorphism"]:
+    """The morphisms from P to the sign hyperfield Q; see _sign_systems."""
+    var, _form = _sign_variables(P)
+    nt = P.ntors
+    for system in _sign_systems(P, fixed):
+        pivots = {p for p, _g, _d in system}
+        free = [k for k in range(len(var)) if k not in pivots]
+        for bits in product((0, 1), repeat=len(free)):
+            val = dict(zip(free, bits))
+            for p, g, d in system:
+                val[p] = d ^ (sum(val[k] for k in free if g >> k & 1) & 1)
+            imgs = [(val[var[i]],) if i in var else (0,) for i in range(nt + P.free_rank)]
+            yield PastureMorphism(P, Q, tuple(imgs[:nt]), tuple(imgs[nt:]))
+
+
+def _count_sign_morphisms(P: "Pasture") -> int:
+    """The number of morphisms from P to the sign hyperfield: a consistent
+    system of rank k in n variables has 2^(n-k) solutions."""
+    n = len(_sign_variables(P)[0])
+    return sum(1 << (n - len(system)) for system in _sign_systems(P))
+
+
+def _search_leaves(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed: _Fixed = ()
+                   ) -> Iterator[Tuple[Tuple[PastureElement, ...], List[PastureElement], List[PastureElement]]]:
+    """The depth-first search, for P of positive rank.
+
+    Yields triples (psi, ys, zs): psi is a homomorphism of torsion subgroups,
+    ys has possible images of all but the last of the lattice elements x_i,
+    and zs is the list of possible images of the last one.  (The list ys
+    belongs to the search; copy it to keep it.)  Every morphism that sends
+    each x_i to y_i passes all the tests made here."""
     r = P.free_rank
-    psi_list = _torsion_hom_list(P, Q)
-    if not psi_list:
-        return results
-    mult_cache: Dict = {}
-
-    def accept(phi: PastureMorphism) -> bool:
-        if not phi.respects_representative_pairs():
-            return False
-        if find_iso and not phi.is_isomorphism():
-            return False
-        return True
-
-    if r == 0:
-        for psi in psi_list:
-            phi = PastureMorphism(P, Q, tuple(psi), tuple())
-            if accept(phi):
-                results.append(phi)
-                if find_one or (max_results and len(results) >= max_results):
-                    return results
-        return results
-
     if find_iso:
         color_P, color_Q = _element_colors(P), _element_colors(Q)
         if sorted(color_P.values()) != sorted(color_Q.values()):
-            return results
+            return
     frs = _full_rank_sublattice(P)
     FE_Q = list(Q.fundamental_elements)
     FP_Q = list(Q.fundamental_pairs)
+    mult_cache: Dict = {}
     tables: Dict[Tuple, Dict[PastureElement, List[PastureElement]]] = {}
+    # x = y becomes a condition at the first level at which the image of a
+    # power of x is known
+    conditions: Dict[int, List[Tuple[List[int], PastureElement, PastureElement]]] = defaultdict(list)
+    for x, y in fixed:
+        c0, cs, tau = frs.coefficients(P, x)
+        level = max((i + 1 for i in range(r) if cs[i]), default=0)
+        conditions[level].append((cs, tau, Q.pow(y, c0)))
 
-    for psi in psi_list:
+    for psi in _iter_torsion_homs(P, Q):
         # level-0 checks (both members torsion)
-        ok = True
-        for chk in frs.checks_by_level.get(0, []):
-            y_u = _psi_apply(P, Q, psi, chk.tau_u)
-            y_v = _psi_apply(P, Q, psi, chk.tau_v)
-            if not _check_passes(Q, chk, y_u, y_v, mult_cache):
-                ok = False
-                break
-        if not ok:
+        if not all(_check_passes(Q, chk, _psi_apply(P, Q, psi, chk.tau_u), _psi_apply(P, Q, psi, chk.tau_v), mult_cache)
+                   for chk in frs.checks_by_level.get(0, [])):
+            continue
+        if not all(_psi_apply(P, Q, psi, tau) == y for _cs, tau, y in conditions.get(0, [])):
             continue
 
         def candidates_for_level(l: int, ys: List[PastureElement]) -> List[PastureElement]:
@@ -3826,8 +3976,16 @@ def _morphisms_core(P: "Pasture", Q: "Pasture", find_one: bool = False, find_iso
                 return list(Q.partners(ys[l - 2]))
             raise RuntimeError("unknown rule kind")
 
+        def value(tau: PastureElement, cs: List[int], ys: List[PastureElement]) -> PastureElement:
+            """The image of tau times the product of the x_i^cs[i]."""
+            out = _psi_apply(P, Q, psi, tau)
+            for c, y in zip(cs, ys):
+                if c:
+                    out = Q.mul(out, Q.pow(y, c))
+            return out
+
         def filter_level(l: int, ys: List[PastureElement], cands: List[PastureElement]) -> List[PastureElement]:
-            checks = frs.checks_by_level.get(l, [])
+            checks, wanted = frs.checks_by_level.get(l, []), conditions.get(l, [])
             out = []
             if find_iso:
                 ech = _Echelon()
@@ -3840,89 +3998,123 @@ def _morphisms_core(P: "Pasture", Q: "Pasture", find_one: bool = False, find_iso
                                  or [c for y0 in ys for c in _pair_colors(Q, color_Q, y0, y)] != want[1:]
                                  or not any(ech.reduce(_free_part(Q, y)))):
                     continue
-                good = True
-                for chk in checks:
-                    y_u = _psi_apply(P, Q, psi, chk.tau_u)
-                    y_v = _psi_apply(P, Q, psi, chk.tau_v)
-                    ext = ys + [y]
-                    for i in range(l):
-                        cu, cv = chk.cu[i], chk.cv[i]
-                        if cu:
-                            y_u = Q.mul(y_u, Q.pow(ext[i], cu))
-                        if cv:
-                            y_v = Q.mul(y_v, Q.pow(ext[i], cv))
-                    if not _check_passes(Q, chk, y_u, y_v, mult_cache):
-                        good = False
-                        break
-                if good:
+                ext = ys + [y]
+                if (all(value(tau, cs, ext) == z for cs, tau, z in wanted)
+                        and all(_check_passes(Q, chk, value(chk.tau_u, chk.cu, ext), value(chk.tau_v, chk.cv, ext), mult_cache)
+                                for chk in checks)):
                     out.append(y)
             return out
 
-        # iterative DFS
-        stack: List[List[PastureElement]] = []
         ys: List[PastureElement] = []
-        cands = filter_level(1, ys, candidates_for_level(1, ys))
-        stack.append(cands)
+        stack = [filter_level(1, ys, candidates_for_level(1, ys))]
         while stack:
+            if len(stack) == r:
+                if stack[-1]:
+                    yield psi, ys, stack[-1][::-1]
+                    stack[-1] = []
             if not stack[-1]:
                 stack.pop()
                 if ys:
                     ys.pop()
                 continue
-            y = stack[-1].pop()
-            ys.append(y)
+            ys.append(stack[-1].pop())
             l = len(ys)
-            if l == r:
-                homs = _assemble_homs(P, Q, frs, psi, ys)
-                for phi in homs:
-                    if accept(phi):
-                        results.append(phi)
-                        if find_one or (max_results and len(results) >= max_results):
-                            return results
-                ys.pop()
-            else:
-                nxt = filter_level(l + 1, ys, candidates_for_level(l + 1, ys))
-                stack.append(nxt)
-    return results
+            stack.append(filter_level(l + 1, ys, candidates_for_level(l + 1, ys)))
 
 
-def _brute_force_morphisms(P: "Pasture", Q: "Pasture", find_one: bool = False, find_iso: bool = False,
-                           max_results: Optional[int] = None, guard: int = 2 * 10 ** 6) -> List["PastureMorphism"]:
+def _iter_general_morphisms(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed: _Fixed = ()
+                            ) -> Iterator["PastureMorphism"]:
+    """The morphisms P -> Q, for P generated by its fundamental elements and
+    -1.  Every map is checked before it is returned."""
+    def accept(phi: PastureMorphism) -> bool:
+        return (phi.respects_representative_pairs() and (not find_iso or phi.is_isomorphism())
+                and all(phi.apply(x) == y for x, y in fixed))
+
+    if P.free_rank == 0:
+        for psi in _iter_torsion_homs(P, Q):
+            phi = PastureMorphism(P, Q, psi, ())
+            if accept(phi):
+                yield phi
+        return
+    frs = _full_rank_sublattice(P)
+    for psi, ys, zs in _search_leaves(P, Q, find_iso, fixed):
+        for z in zs:
+            for phi in _iter_lifts(P, Q, frs, psi, ys + [z]):
+                if accept(phi):
+                    yield phi
+
+
+def _count_general_morphisms(P: "Pasture", Q: "Pasture") -> int:
+    """|Hom(P, Q)|, for P generated by its fundamental elements and -1.
+
+    If the lattice elements x_i of the search form a basis of the free part,
+    then each leaf (psi, y_1, ..., y_r) is one morphism.  Indeed, it defines
+    exactly one homomorphism; and as all elements of P^x are products of a
+    torsion element and integral powers of the x_i, the exponents c0 in the
+    tests are 1, so that the search has tested the images of one fundamental
+    pair in each hexagon exactly.  Otherwise the maps are constructed and
+    checked."""
+    if P.free_rank and _full_rank_sublattice(P).is_basis():
+        return sum(len(zs) for _psi, _ys, zs in _search_leaves(P, Q))
+    return sum(1 for _phi in _iter_general_morphisms(P, Q))
+
+
+def _iter_brute_force(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed: _Fixed = (),
+                      guard: int = 2 * 10 ** 6) -> Iterator["PastureMorphism"]:
     """Fallback for sources not generated by fundamental elements: direct
-    enumeration of all group homomorphisms.  Requires Q finite."""
+    enumeration of all group homomorphisms.  Requires Q finite.  (Not itself
+    a generator, so that errors are raised at once.)"""
     if not Q.is_finite():
         raise ValueError(
             "morphisms: the multiplicative group of the source pasture is not "
             "generated by its fundamental elements together with -1, and the "
             "target is infinite; the morphism set need not be finite. "
             "(For foundations of matroids the hypothesis always holds.)")
-    size = Q.group_size() or 1
-    total = 1
-    per_gen: List[List[PastureElement]] = []
-    for a in P.torsion_moduli:
-        c = _torsion_images_of_order_dividing(Q, a)
-        per_gen.append(c)
-        total *= len(c)
-    all_elts: List[PastureElement] = []
-    for combo in product(*[range(m) for m in Q.torsion_moduli]) if Q.torsion_moduli else [tuple()]:
-        all_elts.append(tuple(combo))
-    for _ in range(P.free_rank):
-        per_gen.append(list(all_elts))
-        total *= max(1, size)
+    per_gen = [_torsion_images_of_order_dividing(Q, a) for a in P.torsion_moduli]
+    total = math.prod(map(len, per_gen)) * Q.group_size() ** P.free_rank
     if total > guard:
         raise ValueError(f"morphisms: brute-force fallback would need {total} candidates (> {guard}).")
-    results: List[PastureMorphism] = []
-    nt = P.ntors
-    for combo in product(*per_gen) if per_gen else [tuple()]:
-        phi = PastureMorphism(P, Q, tuple(combo[:nt]), tuple(combo[nt:]))
-        if not phi.respects_representative_pairs():
-            continue
-        if find_iso and not phi.is_isomorphism():
-            continue
-        results.append(phi)
-        if find_one or (max_results and len(results) >= max_results):
-            return results
-    return results
+    if P.free_rank:
+        per_gen += [list(product(*map(range, Q.torsion_moduli)))] * P.free_rank
+    maps = (PastureMorphism(P, Q, combo[:P.ntors], combo[P.ntors:]) for combo in product(*per_gen))
+    return (phi for phi in maps if phi.respects_representative_pairs() and (not find_iso or phi.is_isomorphism())
+            and all(phi.apply(x) == y for x, y in fixed))
+
+
+def _iter_maps(P: "Pasture", Q: "Pasture", find_iso: bool = False, fixed: _Fixed = ()) -> Iterator["PastureMorphism"]:
+    """The morphisms P -> Q (only isomorphisms if find_iso) with the given
+    fixed values.  Raises an error at once if the search is not possible."""
+    if find_iso:
+        if (P.torsion_moduli != Q.torsion_moduli or P.free_rank != Q.free_rank
+                or len(P.hexagons) != len(Q.hexagons)
+                or len(P.fundamental_pairs) != len(Q.fundamental_pairs)
+                or len(P.fundamental_elements) != len(Q.fundamental_elements)
+                or P.hex_types() != Q.hex_types()):
+            return iter(())
+    elif _is_sign_hyperfield(Q):
+        return _iter_sign_morphisms(P, Q, fixed)
+    if not P.fe_generates():
+        return _iter_brute_force(P, Q, find_iso, fixed)
+    return _iter_general_morphisms(P, Q, find_iso, fixed)
+
+
+def iter_morphisms(P: "Pasture", Q: "Pasture", *, find_iso: bool = False,
+                   max_results: Optional[int] = None) -> Iterator["PastureMorphism"]:
+    """The morphisms P -> Q one at a time, in the same order as in the list
+    morphisms(P, Q).  Nothing is computed before it is asked for:
+
+        >>> phi = next(fd.iter_morphisms(fd.vamos_matroid(), fd.sign()), None)
+
+    is one morphism, or None if there are none.  Options:
+      - find_iso=True: only pasture isomorphisms;
+      - max_results=N: at most N morphisms (none if N = 0).
+
+    To know how many there are, use num_morphisms, which is much faster."""
+    P, Q = as_pasture(P), _as_target(Q)
+    if max_results is not None and operator.index(max_results) < 0:
+        raise ValueError(f"max_results should not be negative, got {max_results}")
+    maps = _iter_maps(P, Q, find_iso)
+    return maps if max_results is None else islice(maps, max_results)
 
 
 def morphisms(P: "Pasture", Q: "Pasture", *, find_one: bool = False, find_iso: bool = False,
@@ -3933,25 +4125,53 @@ def morphisms(P: "Pasture", Q: "Pasture", *, find_one: bool = False, find_iso: b
     By default returns the complete (finite) list of morphisms.  Options:
       - find_one=True: stop after the first morphism (decision problem);
       - find_iso=True: return only pasture isomorphisms;
-      - max_results=N: stop after N morphisms.
+      - max_results=N: stop after N morphisms (there is no limit if N = 0).
+
+    See iter_morphisms to get them one at a time, and num_morphisms to count
+    them without making a list.
 
     The algorithm is exact whenever the multiplicative group of P is generated
     by its fundamental elements together with -1 (always true for foundations
     of matroids).  Otherwise a brute-force fallback is used for finite targets,
     and a ValueError is raised for infinite targets."""
+    maps = _iter_maps(as_pasture(P), _as_target(Q), find_iso)
+    limit = 1 if find_one else max(max_results, 1) if max_results else None
+    return list(islice(maps, limit))
+
+
+def _tensor_factors(P: "Pasture") -> List["Pasture"]:
+    """Pastures P_1, ..., P_n whose tensor product is P, with n > 1 if
+    possible.  P must be generated by its fundamental elements and -1.
+    (Cached on P.)"""
+    cached = getattr(P, "_tensor_factors_cache", None)
+    if cached is None:
+        blocks = _tensor_blocks(P) if len(P.hexagons) > 1 else []
+        cached = [_block_pasture(P, b)[0] for b in blocks] if len(blocks) > 1 else [P]
+        P._tensor_factors_cache = cached
+    return cached
+
+
+def num_morphisms(P: "Pasture", Q: "Pasture") -> int:
+    """|Hom(P, Q)| (exact), without making a list of the morphisms.
+
+    If P is a tensor product, then the numbers for the factors are multiplied,
+    since a morphism from a tensor product is the same as one morphism from
+    each factor.  For the sign hyperfield, solution sets of linear equations
+    over GF(2) are counted by their dimensions."""
     P, Q = as_pasture(P), _as_target(Q)
-    if find_iso:
-        if (P.torsion_moduli != Q.torsion_moduli or P.free_rank != Q.free_rank
-                or len(P.hexagons) != len(Q.hexagons)
-                or len(P.fundamental_pairs) != len(Q.fundamental_pairs)
-                or len(P.fundamental_elements) != len(Q.fundamental_elements)
-                or P.hex_types() != Q.hex_types()):
-            return []
-    if not find_iso and _is_sign_hyperfield(Q):
-        return _sign_morphisms(P, Q, 1 if find_one else max_results)
+    signs = _is_sign_hyperfield(Q)
     if not P.fe_generates():
-        return _brute_force_morphisms(P, Q, find_one=find_one, find_iso=find_iso, max_results=max_results)
-    return _morphisms_core(P, Q, find_one=find_one, find_iso=find_iso, max_results=max_results)
+        return _count_sign_morphisms(P) if signs else sum(1 for _phi in _iter_brute_force(P, Q))
+    # A finite cyclic source has at most one generator whose image we choose.
+    # Avoid a dense lattice computation with one block per hexagon.
+    if P.free_rank == 0 and P.ntors <= 1:
+        return _count_sign_morphisms(P) if signs else _count_general_morphisms(P, Q)
+    out = 1
+    for factor in _tensor_factors(P):
+        out *= _count_sign_morphisms(factor) if signs else _count_general_morphisms(factor, Q)
+        if not out:
+            break
+    return out
 
 
 def find_morphisms(P: "Pasture", Q: "Pasture", *, max_results: Optional[int] = None,
@@ -3972,14 +4192,14 @@ def has_morphism(P: "Pasture", Q: "Pasture", **legacy) -> bool:
     """Is there a pasture morphism P -> Q?  (Exact decision.)"""
     legacy.pop("search_bound", None)
     legacy.pop("include_products", None)
-    return bool(morphisms(P, Q, find_one=True))
+    return next(iter_morphisms(P, Q), None) is not None
 
 
 def are_isomorphic(P: "Pasture", Q: "Pasture", **legacy) -> bool:
     """Are P and Q isomorphic as pastures?  (Exact decision.)"""
     legacy.pop("search_bound", None)
     legacy.pop("include_products", None)
-    return bool(morphisms(P, Q, find_iso=True, find_one=True))
+    return next(iter_morphisms(P, Q, find_iso=True), None) is not None
 
 
 def is_representable(M: Union[Matroid, RawFoundation, "Pasture"], Q: Union["Pasture", int]) -> bool:
@@ -5396,7 +5616,7 @@ def matroid_from_dict(d: Dict) -> Matroid:
 
 def pasture_to_dict(P: Pasture) -> Dict:
     """A JSON-ready dictionary describing P."""
-    return {
+    data = {
         "type": "Pasture", "version": 1,
         "name": P.name,
         "torsion_moduli": list(P.torsion_moduli),
@@ -5407,11 +5627,14 @@ def pasture_to_dict(P: Pasture) -> Dict:
         "relation_strings": list(P.relation_strings),
         "metadata": dict(P.metadata),
     }
+    if P._generator_images is not None:
+        data["generator_images"] = {name: list(x) for name, x in P.generator_images.items()}
+    return data
 
 
 def pasture_from_dict(d: Dict) -> Pasture:
     """Inverse of pasture_to_dict."""
-    return Pasture(
+    P = Pasture(
         name=d["name"],
         torsion_moduli=tuple(d["torsion_moduli"]),
         torsion_basis_names=tuple(d.get("torsion_basis_names", ())),
@@ -5421,6 +5644,9 @@ def pasture_from_dict(d: Dict) -> Pasture:
         relation_strings=tuple(d.get("relation_strings", ())),
         metadata=dict(d.get("metadata", {})),
     )
+    if "generator_images" in d:
+        P._generator_images = {nm: P.normalize(x) for nm, x in d["generator_images"].items()}
+    return P
 
 
 @dataclass
@@ -6285,6 +6511,14 @@ RawFoundation.cross_ratio_string = lambda self, *a, J=None: self.canonical().cro
 
 
 def _expressions_over_cross_ratios(CF: "CanonicalFoundation"):
+    """See _compute_expressions.  (Cached on CF.)"""
+    cached = getattr(CF, "_expressions_cache", None)
+    if cached is None:
+        cached = CF._expressions_cache = _compute_expressions(CF)
+    return cached
+
+
+def _compute_expressions(CF: "CanonicalFoundation"):
     """For every generator of the unit group (torsion generators first, then
     free), an expression  g = sum_k c_k * cr_k + c_eps * eps  over the tagged
     cross-ratios and the sign element.  Each expression is re-evaluated and
@@ -6317,6 +6551,24 @@ def _expressions_over_cross_ratios(CF: "CanonicalFoundation"):
     return out
 
 
+def _morphism_on_cross_ratios(CF: "CanonicalFoundation", Q: "Pasture", image_of_tag) -> "PastureMorphism":
+    """The homomorphism from the foundation CF to Q which sends -1 to -1 and
+    each cross-ratio to image_of_tag(its tag).  A tag (quad, slot) stands for
+    cr(H1,H2;H3,H4) if slot = 0 and for cr(H1,H3;H2,H4) if slot = 1.  The
+    caller has to verify that the images are consistent."""
+    P = as_pasture(CF)
+    images: Dict[Tuple, PastureElement] = {}
+    out: List[PastureElement] = []
+    for _kind, _i, terms, c_eps in _expressions_over_cross_ratios(CF):      # torsion generators come first
+        x = Q.pow(Q.epsilon, c_eps)
+        for c, tag in terms:
+            if tag not in images:
+                images[tag] = image_of_tag(tag)
+            x = Q.mul(x, Q.pow(images[tag], c))
+        out.append(x)
+    return PastureMorphism(P, Q, tuple(out[:P.ntors]), tuple(out[P.ntors:]))
+
+
 def minor_hom(M: Union[Matroid, RawFoundation, "CanonicalFoundation"], *,
               delete: Iterable[Element] = (), contract: Iterable[Element] = (),
               verify: bool = True) -> "PastureMorphism":
@@ -6343,8 +6595,7 @@ def minor_hom(M: Union[Matroid, RawFoundation, "CanonicalFoundation"], *,
             kept.add(e)
             C.add(e)
     CF_N = canonical_foundation(N)
-    P_N, P_M = as_pasture(CF_N), as_pasture(CF_M)
-    G_N = CF_N.unit_group
+    P_M = as_pasture(CF_M)
 
     # a maximal independent subset of the contracted set
     C_ind: List[Element] = []
@@ -6365,33 +6616,7 @@ def minor_hom(M: Union[Matroid, RawFoundation, "CanonicalFoundation"], *,
             xs = [xs[0], xs[2], xs[1], xs[3]]
         return CF_M.cross_ratio(*xs, J=J_N + C_ind)
 
-    exprs = _expressions_over_cross_ratios(CF_N)
-    tag_cache: Dict = {}
-    tors_imgs: List[PastureElement] = [None] * P_N.ntors
-    free_imgs: List[PastureElement] = [None] * P_N.free_rank
-    sign_only = G_N.torsion_moduli == [2]
-    for kind, i, terms, c_eps in exprs:
-        img = P_M.one()
-        for c, tag in terms:
-            key = tag
-            if key not in tag_cache:
-                tag_cache[key] = image_of_tag(tag)
-            img = P_M.mul(img, P_M.pow(tag_cache[key], c))
-        if c_eps:
-            img = P_M.mul(img, P_M.pow(P_M.epsilon, c_eps))
-        if kind == "t":
-            tors_imgs[i] = img
-        else:
-            free_imgs[i] = img
-    if sign_only and P_N.ntors == 1 and tors_imgs[0] is None:
-        tors_imgs[0] = P_M.epsilon
-    for i, img in enumerate(tors_imgs):
-        if img is None:
-            tors_imgs[i] = P_M.epsilon if sign_only else P_M.one()
-        d = P_N.torsion_moduli[i]
-        if P_M.pow(tors_imgs[i], d) != P_M.one():
-            raise RuntimeError("minor_hom: torsion generator image has wrong order (unexpected)")
-    phi = PastureMorphism(P_N, P_M, tuple(tors_imgs), tuple(free_imgs))
+    phi = _morphism_on_cross_ratios(CF_N, P_M, image_of_tag)
     if verify and not phi.respects_representative_pairs():
         raise RuntimeError("minor_hom: induced map failed the pasture-morphism verification (unexpected)")
     phi.minor = N
@@ -6978,11 +7203,6 @@ def affine_geometry(n: int, q: int) -> Matroid:
 # ---------------------------------------------------------------------------
 
 
-def num_morphisms(P: "Pasture", Q: "Pasture") -> int:
-    """|Hom(P, Q)| (exact)."""
-    return len(morphisms(P, Q))
-
-
 def isomorphisms(P: "Pasture", Q: "Pasture") -> List["PastureMorphism"]:
     """All pasture isomorphisms P -> Q."""
     return morphisms(P, Q, find_iso=True)
@@ -6990,7 +7210,7 @@ def isomorphisms(P: "Pasture", Q: "Pasture") -> List["PastureMorphism"]:
 
 def num_isomorphisms(P: "Pasture", Q: "Pasture") -> int:
     """The number of pasture isomorphisms P -> Q."""
-    return len(isomorphisms(P, Q))
+    return sum(1 for _phi in iter_morphisms(P, Q, find_iso=True))
 
 
 def automorphisms(P: "Pasture") -> List["PastureMorphism"]:
@@ -7020,13 +7240,31 @@ def hexagons(P: "Pasture") -> List:
 # ---- generic quotient-presentation machinery ----
 
 
+def _fill_names(names: Sequence[Optional[str]], reserved: Iterable[str], letters: str) -> List[str]:
+    """Replace each None by a new name: one of the letters, or a letter with a
+    number.  No reserved name begins with the letter that is chosen.  (If this
+    is impossible, the first letter is repeated.)"""
+    reserved = list(reserved)
+    k = names.count(None)
+    options = chain(letters, (letters[0] * n for n in count(2)))
+    letter = next(c for c in options if not any(nm.startswith(c) for nm in reserved))
+    new = iter([letter] if k == 1 else [f"{letter}_{i + 1}" for i in range(k)])
+    return [nm if nm is not None else next(new) for nm in names]
+
+
 def _quotient_pasture(num_gens: int, relations: List[Dict[int, int]],
                       eps_items, pair_items_list, name: str,
-                      free_prefix: str = "z", nice_basis: bool = False) -> Tuple["Pasture", "SmithCokernelGroup"]:
+                      free_prefix: str = "z", nice_basis: bool = False,
+                      old_names: Sequence[str] = (), reserved: Iterable[str] = ()) -> Tuple["Pasture", "SmithCokernelGroup"]:
     """Build the pasture whose unit group is Z^num_gens modulo the given
     sparse relations, with epsilon and representative pairs given as sparse
     words in the ambient generators.  With nice_basis=True the free
-    generators are chosen among the fundamental elements where possible."""
+    generators are chosen among the fundamental elements where possible.
+
+    If names of the ambient generators are given as old_names, then the free
+    generators are chosen among the images of these, where possible, and keep
+    their names.  Other generators get names that are not among old_names or
+    the reserved names."""
     G = SmithCokernelGroup.from_sparse_relations(num_gens, relations, free_prefix=free_prefix)
     eps_word = tuple(sorted(eps_items.items()))
     words = _stable_dedup([(tuple(sorted(a.items())), tuple(sorted(b.items()))) for a, b in pair_items_list])
@@ -7040,13 +7278,24 @@ def _quotient_pasture(num_gens: int, relations: List[Dict[int, int]],
                 seen.update(orbit)
                 orbits.append(orbit)
         choice = _choose_free_basis(G.ntors, G.free_rank, orbits)
+        if old_names:
+            choice = _basis_among(G.ntors, G.free_rank, [G.project_items(((i, 1),)) for i in range(len(old_names))]) or choice
         if choice is not None:
             G._change_free_basis(*choice)
+    torsion_names: Sequence[str] = ("t",) if G.ntors == 1 else ()
+    free_names: Sequence[str] = _pretty_variable_names(G.free_rank)
+    if old_names:
+        n = G.ntors + G.free_rank
+        kept = {G.project_items(((i, 1),)): nm for i, nm in reversed(list(enumerate(old_names)))}
+        names = [kept.get(tuple(int(i == j) for i in range(n))) for j in range(n)]
+        taken = {*old_names, *reserved}
+        torsion_names = _fill_names(names[:G.ntors], taken, "tsrmn")
+        free_names = _fill_names(names[G.ntors:], taken, "uvwxyz")
     P = Pasture(
         name=name,
         torsion_moduli=tuple(G.torsion_moduli),
-        torsion_basis_names=("t",) if G.ntors == 1 else (),
-        free_basis_names=tuple(_pretty_variable_names(G.free_rank)),
+        torsion_basis_names=tuple(torsion_names),
+        free_basis_names=tuple(free_names),
         epsilon=G.project_items(eps_word),
         representative_pairs=tuple(_stable_dedup([(G.project_items(a), G.project_items(b)) for a, b in words])),
     )
@@ -7099,6 +7348,207 @@ def _morphism_from_values(L: "Pasture", G: "SmithCokernelGroup", P: "Pasture",
     if any(phi.apply(x) != P.normalize(v) for x, v in zip(gen_images, values)) or not phi.is_pasture_morphism():
         raise RuntimeError(f"{what} failed verification (unexpected)")
     return phi
+
+
+# ---- the slim reflection ----
+#
+# A partner of a unit a is a unit b with a + b = 1.  In a field, and more
+# generally in a partial field, a unit a has at most one partner, 1 - a.  A
+# pasture with this property is called slim.  If a + b = 1 and a + c = 1 in P,
+# then every morphism from P to a slim pasture sends b and c to the same
+# element.  So we can divide the unit group by all these quotients b/c without
+# losing such morphisms.  This can produce new coincidences, and the slim
+# reflection is what remains when they have all been removed.
+
+
+def is_slim(P) -> bool:
+    """Is there at most one unit b with a + b = 1, for each unit a?
+
+    This is so for fields and partial fields, but not for the sign hyperfield,
+    where 1 + 1 = 1 and 1 + (-1) = 1."""
+    P = as_pasture(P)
+    # By symmetry, every fundamental element is the first member of a pair.
+    return len(P.fundamental_pairs) == len(P.fundamental_elements)
+
+
+def is_utc(P) -> bool:
+    """Uniqueness of ternary completion: for each a in P, is there at most one
+    b with a + b = 1, where a and b can be 0?
+
+    This means that P is slim and that there is no unit u with 1 + u = 1.
+    Fields and partial fields have this property."""
+    P = as_pasture(P)
+    return is_slim(P) and not P.partners(P.one())
+
+
+@dataclass(frozen=True)
+class SlimRound:
+    """One step of the slim reflection.  Each triple (a, b, c) in equalities
+    consists of units with a + b = 1 and a + c = 1 in projection.source, for
+    which b and c become equal in projection.target."""
+
+    equalities: Tuple[Tuple[PastureElement, PastureElement, PastureElement], ...]
+    projection: "PastureMorphism"
+
+
+@dataclass(frozen=True, repr=False)
+class SlimReflection:
+    """The slim reflection of a pasture P, step by step; see
+    slim_reflection_trace.  Attributes:
+
+      eta                 the canonical morphism from P to the reflection;
+      target              the reflection, a slim pasture;
+      rounds              the steps, each a SlimRound;
+      stages              P and the successive quotients;
+      obstruction_stage   the number of the first stage containing a unit u with
+                          1 + u = 1, where P is stage 0, or None if there is
+                          none.  If it is not None, then there is no morphism
+                          from P to a field.  (But None proves nothing.)"""
+
+    eta: "PastureMorphism"
+    rounds: Tuple[SlimRound, ...]
+
+    @property
+    def target(self) -> "Pasture":
+        return self.eta.target
+
+    @property
+    def stages(self) -> Tuple["Pasture", ...]:
+        return (self.eta.source,) + tuple(r.projection.target for r in self.rounds)
+
+    @property
+    def obstruction_stage(self) -> Optional[int]:
+        return next((i for i, Q in enumerate(self.stages) if Q.partners(Q.one())), None)
+
+    def factor(self, f: "PastureMorphism") -> "PastureMorphism":
+        """For a morphism f from P to a slim pasture, for example a field: the
+        unique morphism g from the reflection with g o eta = f."""
+        P, S = self.eta.source, self.target
+        f = _same_coordinates(f, P, f.target)
+        if not is_slim(f.target):
+            raise ValueError(f"{f.target.name} is not slim, so the morphism need not factor through the reflection.")
+        if not self.rounds:
+            return f
+        # f can be evaluated on any preimage of an element of S
+        columns = list(self.eta.torsion_generator_images + self.eta.free_generator_images)
+        n = S.ntors + S.free_rank
+        images = []
+        for i in range(n):
+            x = _solve_integer_combination(columns, S.torsion_moduli, tuple(int(i == j) for j in range(n)))
+            if x is None:
+                raise RuntimeError("slim_reflection: the canonical morphism is not surjective (unexpected)")
+            images.append(f.apply(tuple(x)))
+        g = PastureMorphism(S, f.target, tuple(images[:S.ntors]), tuple(images[S.ntors:]))
+        if not g.is_pasture_morphism() or _morphism_key(_composite(g, self.eta)) != _morphism_key(f):
+            raise RuntimeError("slim_reflection: the factorization failed verification (unexpected)")
+        return g
+
+    def describe(self, max_equalities: int = 5) -> str:
+        """The steps in words, with some of the equalities in each."""
+        lines = [str(self)]
+        for k, step in enumerate(self.rounds, 1):
+            Q = step.projection.source
+            lines.append(f"Round {k}:")
+            for e in step.equalities[:max_equalities]:
+                a, b, c = map(Q.element_to_string, e)
+                lines.append(f"  {b} and {c} become equal, since both have sum 1 with {a}")
+            if len(step.equalities) > max_equalities:
+                lines.append(f"  ... ({len(step.equalities) - max_equalities} more)")
+            lines.append(f"  Result: {step.projection.target.presentation(max_relations=8)}")
+        return "\n".join(lines)
+
+    def __str__(self) -> str:
+        P, S, k = self.eta.source, self.target, len(self.rounds)
+        if not k:
+            text = f"{P.name} is slim."
+        else:
+            text = (f"Slim reflection of {P.name}, after {k} round{'' if k == 1 else 's'}: "
+                    f"rank of the unit group {P.free_rank} -> {S.free_rank}, hexagons {len(P.hexagons)} -> {len(S.hexagons)}.")
+        i = self.obstruction_stage
+        if i is not None:
+            where = "" if i == 0 else f" after round {i}"
+            text += f"\nThere is a unit u with 1 + u = 1{where}, so there are no morphisms from {P.name} to fields."
+        return text
+
+    __repr__ = __str__
+
+
+def _slim_step(P: "Pasture", equalities: Sequence[Tuple[PastureElement, ...]], name: str) -> "PastureMorphism":
+    """The quotient of P by b = c for all triples (a, b, c).
+
+    All names that stand for elements of P, including labels that are not
+    needed as generators, stand for the images of these elements in the
+    quotient, and are not used for anything else."""
+    n = P.ntors + P.free_rank
+    relations, epsilon = _element_words(P, 0)
+    quotients = sorted({P.div(b, c) for _a, b, c in equalities})
+    relations += [{i: e for i, e in enumerate(x) if e} for x in quotients]
+    meaning = {**P.generator_images, **P.basis_dict()}               # as in P.element
+    Q, G = _quotient_pasture(n, relations, epsilon, _pair_words(P, 0), name, nice_basis=True,
+                             old_names=P.generator_names(), reserved=meaning)
+    images = tuple(Q.normalize(G.project_items(((i, 1),))) for i in range(n))
+    projection = PastureMorphism(P, Q, images[:P.ntors], images[P.ntors:])
+    if not projection.is_pasture_morphism() or not projection.is_group_surjective():
+        raise RuntimeError("slim_reflection: the quotient map failed verification (unexpected)")
+    if len(Q.fundamental_elements) >= len(P.fundamental_elements):
+        raise RuntimeError("slim_reflection: no fundamental elements were identified (unexpected)")
+    Q._generator_images = {nm: projection.apply(x) for nm, x in meaning.items()}
+    return projection
+
+
+def slim_reflection_trace(P) -> SlimReflection:
+    """The slim reflection of a pasture P with all intermediate steps.
+
+    In each round, whenever a + b = 1 and a + c = 1, the elements b and c are
+    identified.  This is repeated until every unit has at most one partner.
+    Since the number of fundamental elements gets smaller in each round, this
+    comes to an end.
+
+        >>> r = fd.slim_reflection_trace(fd.r9a_matroid())
+        >>> len(r.rounds), r.obstruction_stage
+        (3, 1)
+
+    See SlimReflection for what the result offers, and slim_reflection if you
+    only need the result."""
+    P = as_pasture(P)
+    eta = _identification(P, P)
+    rounds: List[SlimRound] = []
+    while not is_slim(eta.target):
+        Q = eta.target
+        # one triple for each partner after the first
+        equalities = tuple((a, partners[0], c) for a in sorted(Q.fundamental_elements)
+                           for partners in [sorted(Q.partners(a))] for c in partners[1:])
+        projection = _slim_step(Q, equalities, f"Slim({P.name}), round {len(rounds) + 1}")
+        rounds.append(SlimRound(equalities, projection))
+        eta = _composite(projection, eta)
+    if rounds:
+        eta.target.name = f"Slim({P.name})"
+    return SlimReflection(eta, tuple(rounds))
+
+
+def slim_reflection(P) -> Tuple["Pasture", "PastureMorphism"]:
+    """The slim reflection S of a pasture P (or of the foundation of a
+    matroid), returned with the canonical morphism eta: P -> S.
+
+    A pasture is slim if for each unit a there is at most one unit b with
+    a + b = 1.  S is the largest slim quotient of P: each morphism f from P to a
+    slim pasture can be written as g o eta for a unique morphism g from S.  Since
+    fields and partial fields are slim, P and S have the same morphisms to them.
+    In particular, the representations of a matroid over a field correspond to
+    the morphisms from the slim reflection of its foundation.  Morphisms to
+    hyperfields, such as orientations and valuations, can get lost.
+
+        >>> S, eta = fd.slim_reflection(fd.oxley_R8())
+        >>> print(S)
+        F_1^\u00b1(x) / < x + x - 1 >
+
+    If P is already slim, the result is P itself with the identity.  Use
+    slim_reflection_trace for the steps, and for finding g from f.
+
+    Names keep their meaning: S.element("y") is the image of the element y of P,
+    even if y is not a generator of S."""
+    r = slim_reflection_trace(P)
+    return r.target, r.eta
 
 
 def fundamental_sub_pasture(P: "Pasture") -> Tuple["Pasture", "PastureMorphism"]:
@@ -7741,7 +8191,7 @@ def _block_pasture(P: "Pasture", block: Sequence[int]) -> Tuple["Pasture", "Past
 def _some_isomorphism(P: "Pasture", Q: "Pasture") -> Optional["PastureMorphism"]:
     if P.free_rank != Q.free_rank or P.torsion_moduli != Q.torsion_moduli or P.hex_types() != Q.hex_types():
         return None
-    return next(iter(morphisms(P, Q, find_iso=True, find_one=True)), None)
+    return next(iter_morphisms(P, Q, find_iso=True), None)
 
 
 def identify(X) -> Identification:
@@ -7856,11 +8306,57 @@ CanonicalFoundation.identify = lambda self: identify(self)
 # ---------------------------------------------------------------------------
 
 
+def _element_form(M: Matroid, L: Flat, quad: Sequence[Flat]) -> Tuple[Tuple[Element, ...], Tuple[Element, ...]]:
+    """(J, (a, b, c, d)) with cr(quad) = [a, b; c, d]_J, for four hyperplanes
+    through the corank-2 flat L.  The first possible elements are chosen."""
+    J: List[Element] = []
+    for e in sorted(L, key=_natural_key):
+        if M.rank(set(J) | {e}) > len(J):
+            J.append(e)
+    return tuple(J), tuple(min(H - L, key=_natural_key) for H in quad)
+
+
+def _bracket(J: Sequence[Element], elements: Sequence[Element]) -> str:
+    a, b, c, d = elements
+    return f"[{a}, {b}; {c}, {d}]" + ("_" + _fmt_flat(frozenset(J)) if J else "")
+
+
 class NonrepresentabilityCertificate:
+    """A proof that a matroid is not representable over any field.  Print it
+    to read it.  There are two kinds:
+
+      kind = "cross_ratio":     see CrossRatioCertificate;
+      kind = "two_relations":   see TwoRelationsCertificate.
+
+    verify() checks the certificate again, starting from the matroid."""
+
+    kind = ""
+    matroid: Matroid
+
+    def _holds_in(self, F: "CanonicalFoundation", P: "Pasture") -> bool:
+        raise NotImplementedError
+
+    def verify(self) -> bool:
+        """Check the certificate, using only the matroid and the elements in
+        the cross-ratios.  The foundation is computed again, from the larger
+        presentation with all relations (T1)."""
+        F = foundation(self.matroid, t1_mode="full").canonical()
+        try:
+            return self._holds_in(F, as_pasture(F))
+        except (KeyError, TypeError, ValueError):            # not the labels of a cross-ratio
+            return False
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
+class CrossRatioCertificate(NonrepresentabilityCertificate):
     """A cross-ratio that equals 1 in the foundation, which rules out
     representations over every field.  Attributes: matroid; J, elements (the
     cross-ratio is [a,b;c,d]_J); hyperplanes (the four hyperplanes cl(J+x));
     partner (the element v with 1 + v = 1, as a string)."""
+
+    kind = "cross_ratio"
 
     def __init__(self, matroid, J, elements, hyperplanes, partner: str):
         self.matroid = matroid
@@ -7870,9 +8366,13 @@ class NonrepresentabilityCertificate:
         self.partner = partner
 
     def cross_ratio_string(self) -> str:
+        return _bracket(self.J, self.elements)
+
+    def _holds_in(self, F: "CanonicalFoundation", P: "Pasture") -> bool:
         a, b, c, d = self.elements
-        sub = "_" + _fmt_flat(frozenset(self.J)) if self.J else ""
-        return f"[{a}, {b}; {c}, {d}]{sub}"
+        u, v = F.cross_ratio(a, b, c, d, J=self.J), F.cross_ratio(a, c, b, d, J=self.J)
+        spanned = [self.matroid.closure(set(self.J) | {x}) for x in self.elements]
+        return u == P.one() and P.is_fundamental_pair((u, v)) and list(map(frozenset, self.hyperplanes)) == spanned
 
     def __str__(self) -> str:
         M = self.matroid
@@ -7885,42 +8385,821 @@ class NonrepresentabilityCertificate:
             lines.append(f"  {_fmt_flat(H)}  (spanned by {span}{x})")
         return "\n".join(lines)
 
-    __repr__ = __str__
+
+class TwoRelationsCertificate(NonrepresentabilityCertificate):
+    """Units a and b of the foundation with a + b = 1 and a + ab = 1.  In a
+    field these equations give b = ab, hence a = 1 and b = 0, although b is a
+    unit.  Attributes: matroid; first, second: each is (J, (p, q, r, s)), and
+    stands for the two cross-ratios [p,q;r,s]_J and [p,r;q,s]_J.  They are a
+    and b for first, and a and ab for second.  units: a, b and ab as strings,
+    in the generators of the foundation."""
+
+    kind = "two_relations"
+
+    def __init__(self, matroid, first, second, units: Tuple[str, str, str]):
+        self.matroid = matroid
+        self.first = first
+        self.second = second
+        self.units = units
+
+    def cross_ratio_strings(self) -> Tuple[str, str, str, str]:
+        """The cross-ratios a, b (first pair) and a, ab (second pair)."""
+        out = []
+        for J, (p, q, r, t) in (self.first, self.second):
+            out += [_bracket(J, (p, q, r, t)), _bracket(J, (p, r, q, t))]
+        return tuple(out)
+
+    def show_hexagons(self) -> "HTMLDisplay":
+        """The hexagons of the two pairs, drawn with the common edge at a.  The
+        edges for a + b = 1 and a + ab = 1 are emphasized."""
+        F = canonical_foundation(self.matroid)
+        P = as_pasture(F)
+        pairs = [(F.cross_ratio(p, q, r, t, J=J), F.cross_ratio(p, r, q, t, J=J)) for J, (p, q, r, t) in (self.first, self.second)]
+        i, j = [next(k for k, h in enumerate(P.hexagons) if pair in h) for pair in pairs]
+        return P.show_hexagon_pair(i, j, bold=pairs) if i != j else P.hexagon_svg(i)
+
+    def _holds_in(self, F: "CanonicalFoundation", P: "Pasture") -> bool:
+        (u, v), (w, z) = [(F.cross_ratio(p, q, r, t, J=J), F.cross_ratio(p, r, q, t, J=J))
+                          for J, (p, q, r, t) in (self.first, self.second)]
+        return P.is_fundamental_pair((u, v)) and P.is_fundamental_pair((w, z)) and w == u and z == P.mul(u, v)
+
+    def __str__(self) -> str:
+        M = self.matroid
+        a1, b, a2, ab = self.cross_ratio_strings()
+        return "\n".join([
+            f"{M.name or M} is not representable over any field.",
+            "Certificate: the foundation contains units a and b with",
+            "  a + b = 1   and   a + ab = 1.",
+            "In a field, this gives b = ab. Since b is not 0, it follows that a = 1, and then b = 0, a contradiction.",
+            "The units are cross-ratios, and each equation has the form [p,q;r,s]_J + [p,r;q,s]_J = 1:",
+            f"  a  = {a1} = {a2}",
+            f"  b  = {b}",
+            f"  ab = {ab}"])
 
 
-def nonrepresentability_certificate(M: Union[Matroid, RawFoundation, "CanonicalFoundation"]
+def nonrepresentability_certificate(M: Union[Matroid, RawFoundation, "CanonicalFoundation"], method: str = "auto"
                                     ) -> Optional[NonrepresentabilityCertificate]:
-    """Look for a proof that M is not representable over any field, in the
-    form of a cross-ratio equal to 1 in the foundation.
+    """Look for a proof that M is not representable over any field.
 
-    Cross-ratios of four distinct hyperplanes satisfy u + v = 1 with v a unit,
-    so u = 1 is impossible in a field.  Returns a certificate (print it for
-    an explanation), or None if there is no such cross-ratio.  None proves
-    nothing: r9a_matroid() and r9b_matroid(), for example, are representable
-    over no field although no cross-ratio equals 1."""
+    First, a cross-ratio equal to 1 in the foundation.  Cross-ratios of four
+    distinct hyperplanes satisfy u + v = 1 with v a unit, so u = 1 is
+    impossible in a field.  If there is none, two relations a + b = 1 and
+    a + ab = 1 between units, which are impossible in a field as well: they
+    give b = ab, hence a = 1 and b = 0.  With method="cross_ratio" only the
+    first kind is considered.
+
+    Returns a certificate, or None if nothing was found.  Print the
+    certificate for an explanation; its attribute kind is "cross_ratio" or
+    "two_relations", and verify() checks it again.  None proves nothing."""
+    if method not in ("auto", "cross_ratio"):
+        raise ValueError(f'method should be "auto" or "cross_ratio", got {method!r}')
     CF = canonical_foundation(M)
     P = as_pasture(CF)
     one = P.one()
-    partners = P.partners(one)
-    if not partners:
-        return None
     M = CF.raw.matroid
-    i = next(i for i, h in enumerate(P.hexagons) if any(a == one for a, _b in h))
-    entry = CF.hexagon_provenance(i)[0]
-    L = entry["flat"]
-    J: List[Element] = []
-    for e in sorted(L, key=_natural_key):
-        if M.rank(set(J) | {e}) > len(J):
-            J.append(e)
-    xs = [min(H - L, key=_natural_key) for H in entry["hyperplane_sets"]]
-    for q in permutations(xs):
-        if CF.cross_ratio(*q, J=J) == one:
-            v = CF.cross_ratio(q[0], q[2], q[1], q[3], J=J)
-            if not P.is_fundamental_pair((one, v)):
-                raise RuntimeError("nonrepresentability_certificate failed verification (unexpected)")
-            return NonrepresentabilityCertificate(M, tuple(J), q, tuple(M.closure(set(J) | {x}) for x in q),
-                                                  P.element_to_string(v))
-    raise RuntimeError("nonrepresentability_certificate failed verification (unexpected)")
+    if P.partners(one):
+        i = next(i for i, h in enumerate(P.hexagons) if any(a == one for a, _b in h))
+        entry = CF.hexagon_provenance(i)[0]
+        J, xs = _element_form(M, entry["flat"], entry["hyperplane_sets"])
+        for q in permutations(xs):
+            if CF.cross_ratio(*q, J=J) == one:
+                v = CF.cross_ratio(q[0], q[2], q[1], q[3], J=J)
+                cert = CrossRatioCertificate(M, J, q, tuple(M.closure(set(J) | {x}) for x in q), P.element_to_string(v))
+                if cert._holds_in(CF, P):
+                    return cert
+        raise RuntimeError("nonrepresentability_certificate failed verification (unexpected)")
+    if method == "cross_ratio":
+        return None
+    found = [(a, b) for a, b in P.fundamental_pairs if P.is_fundamental_pair((a, P.mul(a, b)))]
+    if not found:
+        return None
+    where = {pair: i for i, h in enumerate(P.hexagons) for pair in h}
+    tables: Dict[int, Dict[PasturePair, List[Tuple]]] = {}
+
+    def forms(pair: PasturePair) -> List[Tuple]:
+        """Ways to write the pair as ([p,q;r,s]_J, [p,r;q,s]_J), as (J, (p,q,r,s))."""
+        i = where[pair]
+        if i not in tables:
+            table = tables[i] = defaultdict(list)
+            for entry in CF.hexagon_provenance(i)[:10]:
+                J, xs = _element_form(M, entry["flat"], entry["hyperplane_sets"])
+                x0 = min(xs, key=_natural_key)       # both cross-ratios have a symmetry that moves x0 to the front
+                for rest in permutations([x for x in xs if x != x0]):
+                    q = (x0,) + rest
+                    table[CF.cross_ratio(*q, J=J), CF.cross_ratio(q[0], q[2], q[1], q[3], J=J)].append((J, q))
+        return tables[i][pair]
+
+    def cost(option) -> Tuple:
+        """Mention few elements of M, and small ones."""
+        (J, q), (K, r), _pair = option
+        used = J + q + K + r
+        return len(set(used)), [_natural_key(e) for e in used]
+
+    first, second, (a, b) = min(((f, g, (a, b)) for a, b in found for f in forms((a, b)) for g in forms((a, P.mul(a, b)))),
+                                key=cost)
+    cert = TwoRelationsCertificate(M, first, second, tuple(P.element_to_string(x) for x in (a, b, P.mul(a, b))))
+    if not cert._holds_in(CF, P):
+        raise RuntimeError("nonrepresentability_certificate failed verification (unexpected)")
+    return cert
+
+
+# ---------------------------------------------------------------------------
+# Extensions of representations from an embedded minor
+# ---------------------------------------------------------------------------
+#
+# A morphism i: F(N) -> F(M), such as minor_hom(M, delete=..., contract=...),
+# gives the restriction map Hom(F(M), P) -> Hom(F(N), P), psi |-> psi o i.  Its
+# fiber over phi consists of the extensions of the P-representation phi of
+# the minor N to the whole matroid M, up to rescaling.  All matroids are
+# labeled, so different embeddings of the same minor are different questions.
+
+
+def _same_coordinates(phi: "PastureMorphism", source: "Pasture", target: "Pasture") -> "PastureMorphism":
+    """phi as a morphism source -> target, if phi.source and phi.target are
+    other presentations of these pastures."""
+    # A change of coordinates would hide superfluous or missing images.
+    if not phi.is_pasture_morphism():
+        raise ValueError("The proposed representation is not a morphism of pastures.")
+    before, after = _identification(source, phi.source), _identification(phi.target, target)
+    if before is None:
+        raise ValueError(f"The morphism should start from {source.name}, but it starts from {phi.source.name}.")
+    if after is None:
+        raise ValueError(f"The morphism should go to {target.name}, but it goes to {phi.target.name}.")
+    return _composite(after, _composite(phi, before))
+
+
+def _morphism_key(phi: "PastureMorphism") -> Tuple:
+    """Determines phi among the morphisms with the same source and target."""
+    Q = phi.target
+    return tuple(map(Q.normalize, phi.torsion_generator_images)), tuple(map(Q.normalize, phi.free_generator_images))
+
+
+def iter_extensions(i: "PastureMorphism", phi: "PastureMorphism", *, max_results: Optional[int] = None
+                    ) -> Iterator["PastureMorphism"]:
+    """The extensions of phi along i, one at a time.
+
+    Here i: F(N) -> F(M) is the morphism of an embedded minor, as returned by
+    minor_hom, and phi: F(N) -> P is a representation of the minor, for
+    example one of iter_morphisms(i.source, 7).  The extensions are the
+    morphisms psi: F(M) -> P with psi o i = phi, that is, the representations
+    of M, up to rescaling, which restrict to phi.
+
+        >>> i = fd.minor_hom(fd.pappus_matroid(), delete={0})
+        >>> phi = next(fd.iter_morphisms(i.source, 7))
+        >>> psi = next(fd.iter_extensions(i, phi), None)      # None if there are none
+
+    The images of the generators of F(N) are used during the search, so this
+    is faster than looking through all representations of M.  Any morphism of
+    pastures can be used for i."""
+    if max_results is not None and operator.index(max_results) < 0:
+        raise ValueError(f"max_results should not be negative, got {max_results}")
+    if not i.is_pasture_morphism():
+        raise ValueError("The map i is not a morphism of pastures.")
+    phi = _same_coordinates(phi, i.source, phi.target)
+    fixed = tuple(zip(map(i.target.normalize, i.torsion_generator_images + i.free_generator_images),
+                      sum(_morphism_key(phi), ())))
+    maps = _iter_maps(i.target, phi.target, fixed=fixed)
+    return maps if max_results is None else islice(maps, max_results)
+
+
+class ExtensionProfile:
+    """How the representations of an embedded minor extend; see
+    extension_profile.  Attributes:
+
+      map            the morphism i: F(N) -> F(M);
+      target         the pasture P;
+      num_minor      |Hom(F(N), P)|, the number of classes for the minor N;
+      num_matroid    |Hom(F(M), P)|, the number of classes for M;
+      image_size     the number of classes for N which extend to M;
+      histogram      {k: number of classes for N with exactly k extensions};
+      is_injective   does every class for N have at most one extension?
+      is_surjective  does every class for N have an extension?"""
+
+    def __init__(self, i: "PastureMorphism", target: "Pasture"):
+        if not i.is_pasture_morphism():
+            raise ValueError("The map i is not a morphism of pastures.")
+        self.map = i
+        self.target = target
+        counts: Dict[Tuple, int] = defaultdict(int)
+        for psi in _iter_maps(i.target, target):
+            counts[_morphism_key(_composite(psi, i))] += 1
+        self._counts = dict(counts)
+        self.num_minor = num_morphisms(i.source, target)
+        self.num_matroid = sum(counts.values())
+        self.image_size = len(counts)
+        sizes: Dict[int, int] = defaultdict(int)
+        for k in counts.values():
+            sizes[k] += 1
+        if self.num_minor > self.image_size:
+            sizes[0] = self.num_minor - self.image_size
+        self.histogram: Dict[int, int] = dict(sorted(sizes.items()))
+        if self.num_minor < self.image_size or self.num_matroid != num_morphisms(i.target, target):
+            raise RuntimeError("extension_profile: the numbers of morphisms are inconsistent (unexpected)")
+
+    @property
+    def is_injective(self) -> bool:
+        return all(k <= 1 for k in self.histogram)
+
+    @property
+    def is_surjective(self) -> bool:
+        return 0 not in self.histogram
+
+    def count(self, phi: "PastureMorphism") -> int:
+        """The number of extensions of the class phi of the minor."""
+        phi = _same_coordinates(phi, self.map.source, self.target)
+        return self._counts.get(_morphism_key(phi), 0)
+
+    def items(self) -> Iterator[Tuple["PastureMorphism", int]]:
+        """All classes of the minor with their numbers of extensions, one at a
+        time."""
+        for phi in _iter_maps(self.map.source, self.target):
+            yield phi, self._counts.get(_morphism_key(phi), 0)
+
+    def missing_example(self) -> Optional["PastureMorphism"]:
+        """A class of the minor that does not extend, or None if all do."""
+        if self.is_surjective:
+            return None
+        return next(phi for phi, k in self.items() if not k)
+
+    def summary(self) -> str:
+        """The result in one sentence."""
+        if not self.num_minor:
+            return f"The minor has no representations over {self.target.name}."
+        parts = []
+        for k, n in sorted(self.histogram.items(), key=lambda t: t[0] or math.inf):
+            if k == 0:
+                parts.append(f"{n} {'has' if n == 1 else 'have'} no extension")
+            elif k == 1:
+                parts.append(f"{n} {'extends' if n == 1 else 'extend'} uniquely")
+            else:
+                parts.append(f"{n} {'has' if n == 1 else 'have'} {k} extensions")
+        if self.num_minor == 1:
+            return f"The only minor class over {self.target.name} {parts[0][2:]}."
+        if self.histogram.keys() == {0}:
+            return f"None of the {self.num_minor} minor classes over {self.target.name} extends."
+        if len(parts) == 1:
+            return f"All {self.num_minor} minor classes over {self.target.name} {parts[0].split(' ', 1)[1]}."
+        listed = ", ".join(parts[:-1]) + " and " + parts[-1]
+        return f"Of {self.num_minor} minor classes over {self.target.name}, {listed}."
+
+    def __str__(self) -> str:
+        return self.summary()
+
+    __repr__ = __str__
+
+
+def extension_profile(i: "PastureMorphism", target: Union["Pasture", int]) -> ExtensionProfile:
+    """Which representations of an embedded minor extend to the whole
+    matroid, and in how many ways?
+
+    i is the morphism of foundations F(N) -> F(M) given by minor_hom, and
+    target is a pasture, or an integer q for the field GF(q).  Everything is
+    counted up to rescaling.
+
+        >>> i = fd.minor_hom(fd.pappus_matroid(), delete={0})
+        >>> p = fd.extension_profile(i, 7)
+        >>> print(p)
+        Of 17 minor classes over GF(7), 14 extend uniquely and 3 have no extension.
+        >>> p.histogram
+        {0: 3, 1: 14}
+
+    See ExtensionProfile for what the result offers, and iter_extensions for
+    the extensions of one representation.  All representations of M are
+    enumerated, but only the numbers of extensions are kept."""
+    return ExtensionProfile(i, _as_target(target))
+
+
+# ---------------------------------------------------------------------------
+# Automorphisms of a matroid, and their action on the foundation
+# ---------------------------------------------------------------------------
+#
+# A permutation g of the ground set preserving the bases acts on cross-ratios,
+#     [H1, H2; H3, H4] |-> [gH1, gH2; gH3, gH4],
+# and this gives a homomorphism rho from Aut(M) to the group of automorphisms
+# of the foundation.  It need be neither injective nor surjective.  With
+# (gh)(e) = g(h(e)) we have rho(gh) = rho(g) o rho(h), and Aut(M) acts from the
+# left on Hom(F(M), P) by g.phi = phi o rho(g^-1).
+
+
+def _permutation_images(M: Matroid, g) -> Tuple[int, ...]:
+    """The positions of the images of the ground set under g, a dictionary
+    with an image for each label.  Checks that g is an automorphism."""
+    if not hasattr(g, "keys"):
+        raise TypeError("An automorphism of a matroid should be given as a dictionary {element: image}.")
+    E = M.ground
+    missing = [e for e in E if e not in g]
+    if missing or len(g) != len(E):
+        raise ValueError(f"The permutation should have an image for each of the {len(E)} elements of the matroid and "
+                         "for nothing else" + (f"; there is none for {missing[0]!r}" if missing else ""))
+    images = [g[e] for e in E]
+    if set(images) != set(E):
+        raise ValueError("This is not a permutation of the ground set.")
+    perm = tuple(M._bit_of[x] for x in images)
+    if not _preserves(perm, set(M._base_masks)):
+        raise ValueError("This permutation of the ground set does not preserve the bases of the matroid.")
+    return perm
+
+
+def _preserves(perm: Sequence[int], masks: Set[int]) -> bool:
+    """Does the permutation of positions map the family of sets into itself?"""
+    return all(sum(1 << perm[k] for k in range(len(perm)) if m >> k & 1) in masks for m in masks)
+
+
+def _invert(perm: Sequence[int]) -> Tuple[int, ...]:
+    out = [0] * len(perm)
+    for i, j in enumerate(perm):
+        out[j] = i
+    return tuple(out)
+
+
+class _Partition:
+    """A partition of 0, ..., n-1 into orbits, which grows."""
+
+    def __init__(self, n: int):
+        self.parent = list(range(n))
+
+    def find(self, i: int) -> int:
+        while self.parent[i] != i:
+            self.parent[i] = self.parent[self.parent[i]]
+            i = self.parent[i]
+        return i
+
+    def join(self, perm: Sequence[int]) -> None:
+        for i, j in enumerate(perm):
+            self.parent[self.find(i)] = self.find(j)
+
+    def blocks(self) -> List[List[int]]:
+        out: Dict[int, List[int]] = defaultdict(list)
+        for i in range(len(self.parent)):
+            out[self.find(i)].append(i)
+        return sorted(out.values())
+
+
+def _automorphism_search(M: Matroid, node_budget: Optional[int]) -> Tuple[List[Tuple[int, ...]], int]:
+    """Generators (as permutations of positions) and the order of Aut(M).
+
+    Colorings of the ground set are refined until they are stable: two
+    elements keep the same color only if they lie in equally many bases (or
+    nonbases, if there are fewer) of each color pattern.  We fix elements
+    x_1, x_2, ... until all colors differ.  Going backwards, we look for one
+    automorphism fixing x_1, ..., x_(i-1) for each possible image of x_i that
+    the known ones do not give.  The order is the product of the sizes of the
+    orbits, by the orbit-stabilizer theorem."""
+    n = len(M.ground)
+    r = M.rank_M
+    masks = set(M._base_masks)
+    if 2 * len(masks) > math.comb(n, r):
+        masks = {sum(1 << i for i in c) for c in combinations(range(n), r)} - masks
+    sets = [tuple(i for i in range(n) if m >> i & 1) for m in sorted(masks)]
+    containing: List[List[int]] = [[] for _ in range(n)]
+    for k, t in enumerate(sets):
+        for i in t:
+            containing[i].append(k)
+
+    def round_(color, set_names, names, learn):
+        """One round of refinement.  With learn, new patterns get new names;
+        otherwise an unknown pattern means failure (None)."""
+        patterns = [tuple(sorted(color[i] for i in t)) for t in sets]
+        if learn:
+            of_set = [set_names.setdefault(p, len(set_names)) for p in patterns]
+        else:
+            of_set = [set_names.get(p) for p in patterns]
+            if None in of_set:
+                return None
+        patterns = [(color[i], tuple(sorted(of_set[k] for k in containing[i]))) for i in range(n)]
+        if learn:
+            return [names.setdefault(p, len(names)) for p in patterns]
+        out = [names.get(p) for p in patterns]
+        return None if None in out else out
+
+    def refine(color):
+        """The stable coloring, and a record to repeat the refinement."""
+        record = []
+        while True:
+            set_names, names = {}, {}
+            new = round_(color, set_names, names, True)
+            record.append((set_names, names))
+            if len(set(new)) == len(set(color)):
+                return new, (record, sorted(new))
+            color = new
+
+    def replay(color, record):
+        rounds, histogram = record
+        for set_names, names in rounds:
+            color = round_(color, set_names, names, False)
+            if color is None:
+                return None
+        return color if sorted(color) == histogram else None
+
+    def mark(color, i):
+        return [-1 if k == i else c for k, c in enumerate(color)]
+
+    color, _record = refine([0] * n)
+    base: List[int] = []
+    colors, records = [color], []
+    while len(set(color)) < n:
+        cells: Dict[int, List[int]] = defaultdict(list)
+        for i, c in enumerate(color):
+            cells[c].append(i)
+        base.append(min((len(cell), cell[0]) for cell in cells.values() if len(cell) > 1)[1])
+        color, record = refine(mark(color, base[-1]))
+        colors.append(color)
+        records.append(record)
+    where = {c: i for i, c in enumerate(color)}
+    nodes = 0
+
+    def extend(level: int, target: List[int]) -> Optional[Tuple[int, ...]]:
+        """An automorphism carrying the coloring of the given level to target."""
+        nonlocal nodes
+        nodes += 1
+        if node_budget is not None and nodes > node_budget:
+            raise RuntimeError(f"The search for automorphisms was stopped after {node_budget} steps, so the group is not "
+                               "known. Pass a larger node_budget (or None for no limit), or generators of a subgroup.")
+        if level == len(base):
+            perm = [0] * n
+            for j, c in enumerate(target):
+                perm[where[c]] = j
+            return tuple(perm) if _preserves(perm, masks) else None
+        want = colors[level][base[level]]
+        for j in range(n):
+            if target[j] == want:
+                new = replay(mark(target, j), records[level])
+                perm = extend(level + 1, new) if new is not None else None
+                if perm is not None:
+                    return perm
+        return None
+
+    generators: List[Tuple[int, ...]] = []
+    orbits = _Partition(n)
+    order = 1
+    for level in range(len(base) - 1, -1, -1):
+        x = base[level]
+        failed: List[int] = []
+        for j in range(n):
+            if colors[level][j] != colors[level][x] or orbits.find(j) in {orbits.find(k) for k in [x] + failed}:
+                continue
+            new = replay(mark(colors[level], j), records[level])
+            perm = extend(level + 1, new) if new is not None else None
+            if perm is None:
+                failed.append(j)
+            else:
+                generators.append(perm)
+                orbits.join(perm)
+        order *= sum(1 for j in range(n) if orbits.find(j) == orbits.find(x))
+    return generators, order
+
+
+def _sympy_group(n: int, perms: Iterable[Sequence[int]]):
+    """The permutation group of 0, ..., n-1 generated by perms, in sympy."""
+    from sympy.combinatorics import Permutation, PermutationGroup
+    perms = [p for p in perms if any(i != j for i, j in enumerate(p))] or [range(n)]
+    return PermutationGroup([Permutation(list(p), size=n) for p in perms])
+
+
+class MatroidAutomorphismGroup:
+    """A group of automorphisms of a matroid: all of them, or a subgroup given
+    by generators.  Automorphisms are dictionaries {element: image}.
+
+      G.order          the order of the group;
+      G.generators     a list of generators (without the identity);
+      G.elements()     all elements, one at a time;
+      G.orbits()       the orbits on the ground set;
+      g in G           is the permutation g an element?"""
+
+    def __init__(self, matroid: Matroid, perms: Iterable[Tuple[int, ...]], order: Optional[int] = None):
+        self.matroid = matroid
+        self._perms = [p for p in _stable_dedup(perms) if any(i != j for i, j in enumerate(p))]
+        self._order = order
+
+    def _group(self):
+        if not hasattr(self, "_sympy"):
+            self._sympy = _sympy_group(len(self.matroid.ground), self._perms)
+        return self._sympy
+
+    def _as_dict(self, perm: Sequence[int]) -> Dict[Element, Element]:
+        E = self.matroid.ground
+        return {E[i]: E[j] for i, j in enumerate(perm)}
+
+    @property
+    def order(self) -> int:
+        if self._order is None:
+            self._order = int(self._group().order()) if self._perms else 1
+        return self._order
+
+    @property
+    def generators(self) -> List[Dict[Element, Element]]:
+        return [self._as_dict(p) for p in self._perms]
+
+    def elements(self) -> Iterator[Dict[Element, Element]]:
+        """All elements of the group, one at a time."""
+        if not self._perms:
+            return iter([self._as_dict(range(len(self.matroid.ground)))])
+        return (self._as_dict(p.array_form) for p in self._group().generate())
+
+    def orbits(self) -> List[List[Element]]:
+        """The orbits of the group on the ground set."""
+        orbits = _Partition(len(self.matroid.ground))
+        for p in self._perms:
+            orbits.join(p)
+        return [[self.matroid.ground[i] for i in block] for block in orbits.blocks()]
+
+    def __contains__(self, g) -> bool:
+        try:
+            perm = _permutation_images(self.matroid, g)
+        except (TypeError, ValueError):
+            return False
+        from sympy.combinatorics import Permutation
+        return not any(i != j for i, j in enumerate(perm)) or self._group().contains(Permutation(list(perm)))
+
+    def __str__(self) -> str:
+        k = len(self._perms)
+        return (f"Group of automorphisms of {self.matroid.name or self.matroid}: order {self.order}, "
+                f"{k} generator{'' if k == 1 else 's'}")
+
+    __repr__ = __str__
+
+
+def matroid_automorphism_group(M: Union[Matroid, RawFoundation, "CanonicalFoundation"],
+                               generators: Optional[Iterable[Dict[Element, Element]]] = None,
+                               node_budget: Optional[int] = 200000) -> MatroidAutomorphismGroup:
+    """The group of automorphisms of the matroid M, that is, of the
+    permutations of its ground set that preserve the bases.
+
+        >>> fd.matroid_automorphism_group(fd.pappus_matroid()).order
+        108
+
+    With generators, a list of automorphisms as dictionaries {element: image},
+    the result is the subgroup that they generate, and the other automorphisms
+    are not searched for.  (So generators=[] gives the trivial group.)
+
+    Not to be confused with automorphisms(M), the automorphisms of the
+    foundation of M.  For the relation between the two see foundation_action.
+    A RuntimeError is raised if the search takes more than node_budget steps."""
+    if not isinstance(M, Matroid):
+        M = canonical_foundation(M).raw.matroid
+    if generators is None:
+        return MatroidAutomorphismGroup(M, *_automorphism_search(M, node_budget))
+    return MatroidAutomorphismGroup(M, [_permutation_images(M, g) for g in generators])
+
+
+class Orbit:
+    """An orbit of an action on morphisms or on vectors.
+
+      orbit.size             the number of its elements, also len(orbit);
+      orbit.representative   one of its elements, the same in every run;
+      orbit.members()        all elements, one at a time."""
+
+    def __init__(self, keys: List[Tuple], make: Callable[[Tuple], object]):
+        self._keys = sorted(keys)
+        self._make = make
+        self.size = len(keys)
+
+    @property
+    def representative(self):
+        return self._make(self._keys[0])
+
+    def members(self) -> Iterator:
+        """All elements of the orbit, one at a time."""
+        return map(self._make, self._keys)
+
+    __iter__ = members
+
+    def __len__(self) -> int:
+        return self.size
+
+    def __repr__(self) -> str:
+        return f"<orbit of size {self.size}>"
+
+
+class FoundationAction:
+    """The action of a group G of automorphisms of a matroid M on its
+    foundation F; see foundation_action.  Attributes:
+
+      matroid, foundation, pasture;
+      group             G, a MatroidAutomorphismGroup;
+      group_order       |G|;
+      image_order       the order of the image of G in Aut(F);
+      kernel_order      the number of elements of G acting trivially on F;
+      kernel            these elements, a MatroidAutomorphismGroup;
+      induced_generators   the automorphisms of F given by G.generators."""
+
+    def __init__(self, M: Union[Matroid, RawFoundation, "CanonicalFoundation"], generators=None,
+                 node_budget: Optional[int] = 200000):
+        self.foundation = canonical_foundation(M)
+        self.matroid = self.foundation.raw.matroid
+        self.pasture = as_pasture(self.foundation)
+        self.group = matroid_automorphism_group(self.matroid, generators, node_budget)
+        self._index_of = {H: i for i, H in enumerate(self.foundation.raw.hyperplanes)}
+        self._cache: Dict[Tuple[int, ...], PastureMorphism] = {}
+        self.induced_generators = [self._induced(p) for p in self.group._perms]
+
+    # ---- the homomorphism Aut(M) -> Aut(F)
+
+    def _induced(self, perm: Tuple[int, ...]) -> "PastureMorphism":
+        if perm in self._cache:
+            return self._cache[perm]
+        CF, P, E = self.foundation, self.pasture, self.matroid.ground
+        g = {e: E[j] for e, j in zip(E, perm)}
+
+        def move(H: Flat) -> int:
+            return self._index_of[frozenset(g[e] for e in H)]
+
+        moved = [move(H) for H in CF.raw.hyperplanes]
+
+        def image_of_tag(tag) -> PastureElement:
+            (h1, h2, h3, h4), slot = tag
+            a, b, c, d = moved[h1], moved[h2], moved[h3], moved[h4]
+            return CF.cross_ratio(a, c, b, d) if slot else CF.cross_ratio(a, b, c, d)
+
+        f = _morphism_on_cross_ratios(CF, P, image_of_tag)
+        labels = P._cross_ratio_labels()
+        for (H1, H2, H3, H4), u, v in labels.entries:
+            a, b, c, d = move(H1), move(H2), move(H3), move(H4)
+            if f.apply(u) != CF.cross_ratio(a, b, c, d) or f.apply(v) != CF.cross_ratio(a, c, b, d):
+                raise RuntimeError("The induced automorphism does not agree with the action on cross-ratios (unexpected)")
+        if not f.is_isomorphism():
+            raise RuntimeError("The induced map is not an automorphism of the foundation (unexpected)")
+        self._cache[perm] = f
+        return f
+
+    def induced(self, g: Dict[Element, Element]) -> "PastureMorphism":
+        """The automorphism of the foundation induced by the automorphism g of
+        the matroid."""
+        return self._induced(_permutation_images(self.matroid, g))
+
+    def _on_fundamental_elements(self) -> List[Tuple[int, ...]]:
+        """The permutations of the fundamental elements given by the
+        generators.  They determine the automorphisms, since the fundamental
+        elements and -1 generate the unit group."""
+        xs = self.pasture.fundamental_elements
+        index = {x: i for i, x in enumerate(xs)}
+        return [tuple(index[f.apply(x)] for x in xs) for f in self.induced_generators]
+
+    def _split(self) -> None:
+        """Compute the orders of the image and of the kernel, and the kernel."""
+        if hasattr(self, "_kernel"):
+            return
+        n, perms = len(self.matroid.ground), self.group._perms
+        action = self._on_fundamental_elements()
+        m = len(self.pasture.fundamental_elements)
+        if not any(i != j for p in action for i, j in enumerate(p)):
+            image_order, kernel = 1, self.group
+        else:
+            image = _sympy_group(m, action)
+            image_order = int(image.order())
+            # Let G act on the ground set and the fundamental elements together.
+            # If an element fixes a base for the image, then it is in the kernel.
+            points = [n + i for i in image.base]
+            joint = _sympy_group(n + m, [p + tuple(n + i for i in q) for p, q in zip(perms, action)])
+            _base, strong = joint.schreier_sims_incremental(base=points)
+            fixing = [tuple(g.array_form[:n]) for g in strong if all(g.array_form[i] == i for i in points)]
+            kernel = MatroidAutomorphismGroup(self.matroid, fixing)
+        if self.group.order != image_order * kernel.order:
+            raise RuntimeError("foundation_action: the orders of the groups are inconsistent (unexpected)")
+        self._image_order, self._kernel = image_order, kernel
+
+    @property
+    def group_order(self) -> int:
+        return self.group.order
+
+    @property
+    def image_order(self) -> int:
+        self._split()
+        return self._image_order
+
+    @property
+    def kernel(self) -> MatroidAutomorphismGroup:
+        self._split()
+        return self._kernel
+
+    @property
+    def kernel_order(self) -> int:
+        return self.kernel.order
+
+    def is_surjective(self) -> bool:
+        """Is every automorphism of the foundation induced by an element of
+        the group?  This enumerates the automorphisms of the foundation, which
+        can take long."""
+        return self.image_order == num_isomorphisms(self.pasture, self.pasture)
+
+    # ---- the action on morphisms and valuations
+
+    def _move_key(self, key: Tuple, target: "Pasture", f: "PastureMorphism") -> Tuple:
+        phi = PastureMorphism(self.pasture, target, *key)
+        return tuple(map(phi.apply, f.torsion_generator_images)), tuple(map(phi.apply, f.free_generator_images))
+
+    def _move_vector(self, w: Tuple[int, ...], f: "PastureMorphism") -> Tuple[int, ...]:
+        return tuple(_dot(w, _free_part(self.pasture, x)) for x in f.free_generator_images)
+
+    def act(self, g: Dict[Element, Element], x):
+        """The result g.x of applying the automorphism g of the matroid to x.
+
+        If x is a morphism F -> P, that is, a class of P-representations, then
+        g.x is the composite of x with the automorphism of F induced by the
+        inverse of g.  Thus [gH1, gH2; gH3, gH4] has the same value under g.x
+        as [H1, H2; H3, H4] under x.  If x is a point of the reduced Dressian, a
+        vector with one coordinate for each free generator of F, the same rule
+        is applied to valuations.  In both cases g.(h.x) = (gh).x, where
+        (gh)(e) = g(h(e))."""
+        f = self._induced(_invert(_permutation_images(self.matroid, g)))
+        if isinstance(x, PastureMorphism):
+            return _composite(_on_foundation(x, self.foundation), f)
+        x = tuple(x)
+        if len(x) != self.pasture.free_rank:
+            raise ValueError(f"expected a morphism, or a vector of length {self.pasture.free_rank}")
+        # Avoid overflow in fixed-width integer scalars. Preserve real and
+        # rational weights that do not implement the integer index protocol.
+        return self._move_vector(tuple(operator.index(t) if hasattr(type(t), "__index__") else t for t in x), f)
+
+    def _partition_into_orbits(self, keys: Iterable[Tuple], move, make) -> List[Orbit]:
+        keys = list(keys)
+        left = set(keys)
+        maps = [self._induced(_invert(p)) for p in self.group._perms]
+        out = []
+        for start in keys:
+            if start not in left:
+                continue
+            left.remove(start)
+            orbit, seen = [start], {start}
+            for x in orbit:                              # the list grows
+                for f in maps:
+                    y = move(x, f)
+                    if y in left:
+                        left.remove(y)
+                        seen.add(y)
+                        orbit.append(y)
+                    elif y not in seen:
+                        raise RuntimeError("foundation_action: the set is not preserved by the group (unexpected)")
+            out.append(Orbit(orbit, make))
+        return sorted(out, key=lambda o: (o.size, o._keys[0]))
+
+    def orbits(self, target: Union["Pasture", int], max_maps: Optional[int] = 10 ** 6) -> List[Orbit]:
+        """The orbits of the group on Hom(F, P), the set of rescaling classes
+        of P-representations of the matroid, where P is a pasture or an
+        integer q for GF(q).  So these are the classes up to rescaling and up
+        to relabelings in the group.  (Automorphisms of the field are not taken
+        into account.)  For P = sign() these are orientations up to
+        reorientation and relabeling.
+
+        The members of an orbit are morphisms, from which matrices and
+        chirotopes can be obtained with representation_from_morphism and
+        chirotope_from_morphism.  A RuntimeError is raised if there are more
+        than max_maps morphisms."""
+        P, Q = self.pasture, _as_target(target)
+        if max_maps is not None:
+            n = num_morphisms(P, Q)
+            if n > max_maps:
+                raise RuntimeError(f"There are {n} morphisms, more than max_maps = {max_maps}. "
+                                   "Raise max_maps, or use a smaller target.")
+        return self._partition_into_orbits(map(_morphism_key, _iter_maps(P, Q)),
+                                           lambda key, f: self._move_key(key, Q, f),
+                                           lambda key: PastureMorphism(P, Q, *key))
+
+    def ray_orbits(self, fan: Optional["TropicalHomFan"] = None, max_cones: int = 50000) -> List[Orbit]:
+        """The orbits of the group on the rays of the reduced Dressian, whose
+        members are primitive integer vectors in the coordinates of the fan.
+
+        The fan is computed unless it is given.  It should come from
+        reduced_dressian(A.foundation), where A is this action."""
+        if fan is None:
+            fan = reduced_dressian(self.foundation, max_cones=max_cones)
+        elif fan.pasture is not self.pasture:
+            raise ValueError("The fan should be in the same coordinates: use reduced_dressian(A.foundation).")
+        return self._partition_into_orbits(fan.rays(), self._move_vector, lambda ray: ray)
+
+    def __str__(self) -> str:
+        return (f"Action on the foundation of {self.matroid.name or self.matroid}: a group of order {self.group_order}, "
+                f"with image of order {self.image_order} and kernel of order {self.kernel_order}")
+
+    __repr__ = __str__
+
+
+def induced_automorphism(M: Union[Matroid, RawFoundation, "CanonicalFoundation"], g: Dict[Element, Element]
+                         ) -> "PastureMorphism":
+    """The automorphism of the foundation of M induced by an automorphism g of
+    the matroid, given as a dictionary {element: image}.  It sends -1 to -1
+    and the cross-ratio [H1, H2; H3, H4] to [gH1, gH2; gH3, gH4]."""
+    return FoundationAction(M, [g]).induced(g)
+
+
+def foundation_action(M: Union[Matroid, RawFoundation, "CanonicalFoundation"],
+                      generators: Optional[Iterable[Dict[Element, Element]]] = None,
+                      node_budget: Optional[int] = 200000) -> FoundationAction:
+    """How the automorphisms of the matroid M act on its foundation, on its
+    representations and orientations, and on its Dressian.
+
+        >>> A = fd.foundation_action(fd.pappus_matroid())
+        >>> A.group_order, A.image_order, A.kernel_order
+        (108, 36, 3)
+        >>> A.orbits(7)                     # representations over GF(7)
+        [<orbit of size 2>, <orbit of size 12>]
+        >>> A.ray_orbits()                  # rays of the reduced Dressian
+
+    By default all automorphisms of M are used.  With generators, a list of
+    automorphisms as dictionaries {element: image}, only the subgroup they
+    generate.  See FoundationAction for all that can be asked, and
+    matroid_automorphism_group for node_budget."""
+    return FoundationAction(M, generators, node_budget)
 
 
 # ---------------------------------------------------------------------------
@@ -8079,77 +9358,245 @@ def flats_foundation(M: Matroid, verbose: bool = False) -> "Pasture":
 # ---------------------------------------------------------------------------
 
 
+def _cycle_from_pair(P: "Pasture", pair: PasturePair) -> Tuple[PastureElement, ...]:
+    """The hexagon of a pair (a, b) with a + b = 1, as the labels of its six
+    vertices in cyclic order, starting with a, b.  Edges alternate between
+    pairs with sum 1 and pairs with product 1.  Labels can repeat, and the
+    partner of a label depends on its position."""
+    a, b = pair
+    return (a, b, P.inv(b), P.mul(P.epsilon, P.div(a, b)), P.mul(P.epsilon, P.div(b, a)), P.inv(a))
+
+
 def _hexagon_cycle(P: "Pasture", i: int) -> List[PastureElement]:
-    """The six elements of hexagon i in cyclic order, alternating
-    'sum-to-1' partners and multiplicative inverses (BL's picture)."""
-    pairs = P.hexagons[i]
-    partner = {}
-    for (x, y) in pairs:
-        partner.setdefault(x, y)
-    a = pairs[0][0]
-    cyc = [a]
-    cur, op = a, "pair"
-    for _ in range(5):
-        cur = partner[cur] if op == "pair" else P.inv(cur)
-        cyc.append(cur)
-        op = "inv" if op == "pair" else "pair"
-    return cyc
+    """The six labels of hexagon i in cyclic order."""
+    return list(_cycle_from_pair(P, P.hexagons[i][0]))
+
+
+_LABEL_WIDTH = 6.7                                 # of a character, 11px monospace
+_SUM, _PRODUCT = "#c0392b", "#2980b9"
+_HEX_TYPE_LABELS_PLAIN = {"U": "U", "D": "D", "H": "H", "F3": "F3", "G": "G", "V": "V"}
+
+
+def _svg(width: float, height: float, parts: Iterable[str]) -> str:
+    return (f"<svg xmlns='http://www.w3.org/2000/svg' width='{width:.0f}' height='{height:.0f}' "
+            f"viewBox='0 0 {width:.0f} {height:.0f}' style='overflow:visible'>{''.join(parts)}</svg>")
+
+
+def _svg_text(x: float, y: float, text: str, anchor: str = "middle", mono: bool = False, opacity: float = 1) -> str:
+    return (f"<text x='{x:.1f}' y='{y:.1f}' font-size='11' fill='currentColor'"
+            + (f" opacity='{opacity:g}'" if opacity != 1 else "") + (" font-family='monospace'" if mono else "")
+            + f" text-anchor='{anchor}'>{_escape(text)}</text>")
+
+
+def _hexagon_edges(pts: Sequence[Tuple[float, float]], cx: float, cy: float, skip: Sequence[int] = (),
+                   bold: Sequence[int] = (), inside: Sequence[int] = ()) -> List[str]:
+    """The six edges of a hexagon.  Edge k joins the vertices k and k + 1; it
+    is a sum edge if k is even and a product edge if k is odd.  The symbols +
+    and * stand outside the hexagon, except for the edges in ``inside``."""
+    out = []
+    for k in range(6):
+        if k in skip:
+            continue
+        (x1, y1), (x2, y2) = pts[k], pts[(k + 1) % 6]
+        width = 3.2 if k in bold else 1.4 if k % 2 else 1.6
+        style = (f"stroke='{_PRODUCT}' stroke-width='{width}' stroke-dasharray='5,4'" if k % 2 else
+                 f"stroke='{_SUM}' stroke-width='{width}'")
+        out.append(f"<line x1='{x1:.1f}' y1='{y1:.1f}' x2='{x2:.1f}' y2='{y2:.1f}' {style}/>")
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        shift = -0.16 if k in inside else 0.14
+        out.append(_svg_text(mx + (mx - cx) * shift, my + (my - cy) * shift + 3, "\u2217" if k % 2 else "+", opacity=.65))
+    return out
+
+
+def _hexagon_vertices(pts: Sequence[Tuple[float, float]], labels: Sequence[str], cx: float, cy: float,
+                      skip: Sequence[int] = ()) -> List[str]:
+    """Dots, with labels pointing away from the center."""
+    out = []
+    for k, ((x, y), label) in enumerate(zip(pts, labels)):
+        if k in skip:
+            continue
+        out.append(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='2.6' fill='currentColor'/>")
+        if abs(x - cx) < 5:                                  # top or bottom vertex
+            out.append(_svg_text(x, y - 8 if y < cy else y + 16, label, "middle", True))
+        elif x > cx:
+            out.append(_svg_text(x + 7, y + 4, label, "start", True))
+        else:
+            out.append(_svg_text(x - 7, y + 4, label, "end", True))
+    return out
+
+
+def _hexagon_title(P: "Pasture", i: int) -> str:
+    ty = _hexagon_type(P, P.hexagons[i])
+    return f"hexagon {i + 1} (type {_HEX_TYPE_LABELS_PLAIN.get(ty, ty)})"
 
 
 def _hexagon_svg(P: "Pasture", i: int, size: int = 170) -> str:
-    import math as _m
-    cyc = _hexagon_cycle(P, i)
-    labels = [P.element_to_string(x) for x in cyc]
-    # size the canvas so that no label can be clipped: side labels grow
-    # horizontally away from the hexagon into an adequate margin
-    char_w = 6.7                                   # ~monospace 11px
-    max_lab = max((len(l) for l in labels), default=1) * char_w
+    labels = [P.element_to_string(x) for x in P.hexagon_cycle(i)]
+    # side labels grow away from the hexagon into a margin that is wide enough
     R = size / 2 - 26
-    margin_x = max_lab + 12
-    margin_y = 24
-    W = 2 * R + 2 * margin_x
-    Hh = 2 * R + 2 * margin_y + 16
-    cx, cy = W / 2, margin_y + R
-    pts = [(cx + R * _m.cos(_m.pi / 2 + k * _m.pi / 3),
-            cy - R * _m.sin(_m.pi / 2 + k * _m.pi / 3)) for k in range(6)]
-    edges = []
-    for k in range(6):
-        x1, y1 = pts[k]
-        x2, y2 = pts[(k + 1) % 6]
-        solid = (k % 2 == 0)   # edge from cyc[k] to cyc[k+1]: pair edges at even k
-        style = "stroke='#c0392b' stroke-width='1.6'" if solid else "stroke='#2980b9' stroke-width='1.4' stroke-dasharray='5,4'"
-        edges.append(f"<line x1='{x1:.1f}' y1='{y1:.1f}' x2='{x2:.1f}' y2='{y2:.1f}' {style}/>")
-        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
-        lbl = "+" if solid else "&#8727;"
-        edges.append(f"<text x='{mx + (mx-cx)*0.14:.1f}' y='{my + (my-cy)*0.14 + 3:.1f}' font-size='11' fill='currentColor' opacity='.65' text-anchor='middle'>{lbl}</text>")
-    nodes = []
-    for (x, y), lab in zip(pts, labels):
-        dx = x - cx
-        if abs(dx) < R * 0.4:                        # top or bottom vertex
-            anchor, tx = "middle", x
-            tyy = y - 8 if y < cy else y + 16
-        elif dx > 0:                                 # right-side vertex
-            anchor, tx, tyy = "start", x + 7, y + 4
-        else:                                        # left-side vertex
-            anchor, tx, tyy = "end", x - 7, y + 4
-        nodes.append(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='2.6' fill='currentColor'/>")
-        nodes.append(f"<text x='{tx:.1f}' y='{tyy:.1f}' font-size='11' fill='currentColor' font-family='monospace' text-anchor='{anchor}'>{lab}</text>")
-    ty = _hexagon_type(P, P.hexagons[i])
-    return (f"<svg width='{W:.0f}' height='{Hh:.0f}' viewBox='0 0 {W:.0f} {Hh:.0f}' style='overflow:visible'>"
-            f"{''.join(edges)}{''.join(nodes)}"
-            f"<text x='{cx:.1f}' y='{Hh - 6:.0f}' font-size='11' fill='currentColor' opacity='.8' text-anchor='middle'>hexagon {i + 1} (type {_HEX_TYPE_LABELS_PLAIN.get(ty, ty)})</text></svg>")
+    margin_x = max(map(len, labels)) * _LABEL_WIDTH + 12
+    W, H = 2 * R + 2 * margin_x, 2 * R + 64
+    cx, cy = W / 2, 24 + R
+    pts = [(cx - R * math.sin(k * math.pi / 3), cy - R * math.cos(k * math.pi / 3)) for k in range(6)]
+    return _svg(W, H, _hexagon_edges(pts, cx, cy) + _hexagon_vertices(pts, labels, cx, cy)
+                + [_svg_text(cx, H - 6, _hexagon_title(P, i), opacity=.8)])
 
 
-_HEX_TYPE_LABELS_PLAIN = {"U": "U", "D": "D", "H": "H", "F3": "F3", "G": "G", "V": "V"}
+# ---- overlaps: hexagons with a common element
+#
+# With an element u a hexagon also contains 1/u, and the two are joined by a
+# product edge.  So hexagons with a common element have a common product edge.
+
+
+def _cycle_readings(cycle: Sequence) -> List[Tuple]:
+    """The six ways to read a hexagon beginning with a sum edge: from three
+    starting points in each direction."""
+    return [tuple(cycle[(start + d * k) % 6] for k in range(6))
+            for start, d in ((0, 1), (2, 1), (4, 1), (1, -1), (3, -1), (5, -1))]
+
+
+def _pasture_hexagon_overlaps(self: "Pasture") -> List[Dict[str, object]]:
+    """The elements that occur in more than one hexagon, as a list of
+    dictionaries, one for each pair {u, 1/u}:
+
+      'element', 'inverse'   u and 1/u (equal if u is 1 or -1, for example);
+      'hexagons'             the indices i of the hexagons P.hexagons[i] that
+                             contain them, at least two;
+      'positions'            {i: [(j, k), ...]}: labels j and k of the cycle
+                             P.hexagon_cycle(i) are u and 1/u, in some order.
+
+    Indices and positions start from 0.  (Hexagons in pictures are numbered
+    from 1.)"""
+    index: Dict[Tuple[PastureElement, PastureElement], Dict[int, List[Tuple[int, int]]]] = {}
+    for i in range(len(self.hexagons)):
+        cycle = self.hexagon_cycle(i)
+        for j in (1, 3, 5):
+            k = (j + 1) % 6
+            key = (cycle[j], cycle[k]) if (cycle[k], cycle[j]) not in index else (cycle[k], cycle[j])
+            index.setdefault(key, {}).setdefault(i, []).append((j, k))
+    return [{"element": u, "inverse": v, "hexagons": tuple(where), "positions": where}
+            for (u, v), where in index.items() if len(where) > 1]
+
+
+def _overlap_components(P: "Pasture") -> List[Tuple[List[int], List[Dict[str, object]]]]:
+    """The hexagons in groups connected by common elements, with the overlaps
+    in each group, in the order of the first hexagon."""
+    overlaps = P.hexagon_overlaps()
+    parts = _Partition(len(P.hexagons))
+    for o in overlaps:
+        first, *others = o["hexagons"]
+        for i in others:
+            parts.parent[parts.find(i)] = parts.find(first)
+    return [(block, [o for o in overlaps if o["hexagons"][0] in block]) for block in parts.blocks()]
+
+
+def _glued_pair(P: "Pasture", i: int, j: int, overlap: Dict[str, object], bold: Sequence[PasturePair] = ()) -> str:
+    """Hexagons i and j drawn with one common product edge.  The sum edges of
+    the pairs in ``bold`` are emphasized."""
+    u, v = overlap["element"], overlap["inverse"]
+    readings = []
+    for h in (i, j):                                         # vertices 1 and 2 are on the common edge
+        readings.append(next(c for c in _cycle_readings(P.hexagon_cycle(h)) if c[1] == u and c[2] == v))
+    names = [[P.element_to_string(x) for x in c] for c in readings]
+    wide = [max(map(len, n)) * _LABEL_WIDTH + 14 for n in names]
+    # the labels at the top and at the bottom need enough room side by side
+    half = max(53.7, (max(len(names[0][k]) + len(names[1][k]) for k in (0, 3)) * _LABEL_WIDTH / 2 + 12) / 2)
+    R = half * 2 / math.sqrt(3)
+    common = P.element_to_string(u), P.element_to_string(v)
+    # labels of the common edge go into the wedges above and below it
+    lift = [max(10.0, (len(t) * _LABEL_WIDTH / 2 + 8) / math.sqrt(3)) for t in common]
+    top = 24 + max(0.0, lift[0] - R / 2)
+    cy = top + R
+    x0 = wide[0] + 2 * half
+    W = x0 + 2 * half + wide[1]
+    H = cy + R + max(16.0, lift[1] - R / 2 + 8) + 24
+    parts: List[str] = [f"<line x1='{x0:.1f}' y1='{cy - R / 2:.1f}' x2='{x0:.1f}' y2='{cy + R / 2:.1f}' stroke='{_PRODUCT}' "
+                        "stroke-width='9' stroke-opacity='.18' stroke-linecap='round'/>"]
+    for side, (h, cycle, text) in enumerate(zip((i, j), readings, names)):
+        cx = x0 + (half if side else -half)
+        turn = 1 if side else -1
+        pts = [(cx - turn * R * math.sin(k * math.pi / 3), cy - R * math.cos(k * math.pi / 3)) for k in range(6)]
+        strong = [k for k in (0, 2, 4) if (cycle[k], cycle[k + 1]) in bold or (cycle[k + 1], cycle[k]) in bold]
+        parts += _hexagon_edges(pts, cx, cy, skip=(1,) if side else (), bold=strong, inside=(0, 2))
+        parts += _hexagon_vertices(pts, text, cx, cy, skip=(1, 2))
+        parts.append(_svg_text(cx, H - 6, _hexagon_title(P, h), opacity=.8))
+    for y, name, dy in ((cy - R / 2, common[0], -lift[0]), (cy + R / 2, common[1], lift[1] + 7)):
+        parts.append(f"<circle cx='{x0:.1f}' cy='{y:.1f}' r='2.6' fill='currentColor'/>")
+        parts.append(_svg_text(x0, y + dy, name, "middle", True))
+    return _svg(W, H, parts)
+
+
+def _overlap_name(P: "Pasture", o: Dict[str, object]) -> str:
+    u, v = P.element_to_string(o["element"]), P.element_to_string(o["inverse"])
+    return u if u == v else f"{u}, {v}"
+
+
+def _numbers(indices: Iterable[int], limit: int = 12) -> str:
+    out = [str(i + 1) for i in indices]
+    return ", ".join(out[:limit]) + (f", ... ({len(out) - limit} more)" if len(out) > limit else "")
+
+
+def _overlap_text(P: "Pasture") -> str:
+    """The overlaps in words."""
+    overlaps, n = P.hexagon_overlaps(), len(P.hexagons)
+    lines = [f"  {_overlap_name(P, o)}  in hexagons {_numbers(o['hexagons'])}" for o in overlaps]
+    single = sorted(set(range(n)) - {i for o in overlaps for i in o["hexagons"]})
+    if not overlaps:
+        return f"{P.name}: no element occurs in more than one of the {n} hexagons" if n != 1 else f"{P.name}: one hexagon"
+    if len(lines) > 30:
+        lines[30:] = [f"  ... ({len(lines) - 30} more)"]
+    head = f"{P.name}: elements that occur in more than one of the {n} hexagons"
+    return "\n".join([head] + lines + ([f"  no such elements in hexagons {_numbers(single)}"] if single else []))
+
+
+def _incidence_svg(P: "Pasture", components, hidden: Set[int]) -> str:
+    """Hexagons on the left, common elements on the right, a line for each
+    occurrence.  Hexagons in ``hidden`` are left out, and the number of lines
+    left out is written next to the element."""
+    parts: List[str] = []
+    step, y = 24.0, 8.0
+    left, box = 128.0, 250.0
+    width = box
+    for block, overlaps in components:
+        shown = [i for i in block if i not in hidden]
+        row = {i: k for k, i in enumerate(shown)}
+        order = sorted(overlaps, key=lambda o: ([row[i] for i in o["hexagons"] if i in row] or [len(row)], o["element"]))
+        order.sort(key=lambda o: sum(row.get(i, len(row)) for i in o["hexagons"]) / len(o["hexagons"]))
+        height = step * max(len(shown), len(order))
+        ys = {i: y + height * (k + .5) / len(shown) for i, k in row.items()}
+        for k, o in enumerate(order):
+            yo = y + height * (k + .5) / len(order)
+            for i in o["hexagons"]:
+                if i in ys:
+                    parts.append(f"<line x1='{left:.0f}' y1='{ys[i]:.1f}' x2='{box:.0f}' y2='{yo:.1f}' stroke='{_PRODUCT}' "
+                                 "stroke-width='1.3' stroke-opacity='.75'/>")
+            name = _overlap_name(P, o)
+            missing = sum(1 for i in o["hexagons"] if i not in ys)
+            w = len(name) * _LABEL_WIDTH + 14
+            parts.append(f"<rect x='{box:.0f}' y='{yo - 9:.1f}' width='{w:.0f}' height='18' rx='3' fill='{_PRODUCT}' "
+                         f"fill-opacity='.12' stroke='{_PRODUCT}' stroke-opacity='.6'/>")
+            parts.append(_svg_text(box + 7, yo + 4, name, "start", True))
+            more = f"and {missing} more hexagon{'s' if missing > 1 else ''}" if missing else ""
+            if more:
+                parts.append(_svg_text(box + w + 8, yo + 4, more, "start", opacity=.7))
+            width = max(width, box + w + (8 + len(more) * 6 if more else 0))
+        for i, yi in ys.items():
+            parts.append(_svg_text(left - 8, yi + 4, _hexagon_title(P, i), "end"))
+            parts.append(f"<circle cx='{left:.0f}' cy='{yi:.1f}' r='3' fill='currentColor'/>")
+        y += height + 14
+    return _svg(width + 8, max(y - 6, 20), parts)
 
 
 class HTMLDisplay:
     """A rendered-HTML result: displays itself as the last expression of a
     notebook cell (Jupyter and Colab), and yields the raw HTML via str(...)
-    or the .html attribute."""
+    or the .html attribute.  For a single picture, .svg is the picture as a
+    string which can be saved as an SVG file."""
 
-    def __init__(self, html: str):
+    def __init__(self, html: str, text: Optional[str] = None, svg: Optional[str] = None):
         self.html = html
+        self.text = text                 # a description in words, if there is one
+        self.svg = svg                   # the picture alone, if there is one
 
     def _repr_html_(self) -> str:
         return self.html
@@ -8167,28 +9614,108 @@ class HTMLDisplay:
         return str(other) + self.html
 
     def __repr__(self) -> str:
-        return f"<HTML display, {len(self.html)} chars; str(...) gives the raw HTML>"
+        return self.text if self.text is not None else f"<HTML display, {len(self.html)} chars; str(...) gives the raw HTML>"
 
 
 HTMLString = HTMLDisplay  # backward-compatible alias
 
 
-def _pasture_show_hexagons(self: "Pasture", max_hexagons: int = 12) -> str:
+_HEXAGON_LEGEND = ("<div style='font-size:90%;opacity:.8'>solid red edge: x + y = 1; "
+                   "dashed blue edge: x&middot;y = 1; the vertices of each inscribed triangle multiply to &minus;1</div>")
+
+
+def _pasture_show_hexagons(self: "Pasture", max_hexagons: int = 12, overlap: bool = False) -> HTMLDisplay:
     """HTML with each hexagon drawn as an actual hexagon: red solid edges
-    join elements summing to 1, blue dashed edges join inverses."""
-    if not self.hexagons:
-        return HTMLDisplay("<i>no hexagons</i>")
-    svgs = "".join(_hexagon_svg(self, i) for i in range(min(len(self.hexagons), max_hexagons)))
-    more = f" <span style='opacity:.65'>(+{len(self.hexagons) - max_hexagons} more)</span>" if len(self.hexagons) > max_hexagons else ""
-    legend = ("<div style='font-size:90%;opacity:.8'>solid red edge: x + y = 1; "
-              "dashed blue edge: x&middot;y = 1; the vertices of each inscribed triangle multiply to &minus;1</div>")
-    return HTMLDisplay(f"<div>{legend}<div style='display:flex;flex-wrap:wrap;gap:6px'>{svgs}</div>{more}</div>")
+    join elements summing to 1, blue dashed edges join inverses.
+
+    With overlap=True, two hexagons with a common element are drawn with a
+    common edge.  If the overlaps are more complicated, they are shown in a
+    diagram instead, as by hexagon_incidence_graph(), next to the hexagons."""
+    n = len(self.hexagons)
+    if not n:
+        return HTMLDisplay("<i>no hexagons</i>", "no hexagons")
+    pictures: List[str] = []
+    if not overlap:
+        shown = min(n, max_hexagons)
+        pictures = [_hexagon_svg(self, i) for i in range(shown)]
+    else:
+        shown = 0
+        spare = None
+        for block, overlaps in _overlap_components(self):
+            if len(block) == 2 and len(overlaps) == 1:
+                if shown + 2 <= max_hexagons:
+                    pictures.append(_glued_pair(self, *block, overlaps[0]))
+                    shown += 2
+                elif shown < max_hexagons and spare is None:
+                    spare = block[0]
+                continue
+            drawn = block[:max(0, max_hexagons - shown)]
+            if overlaps and drawn:
+                pictures.append(_incidence_svg(self, [(block, overlaps)], set(block) - set(drawn)))
+            pictures += [_hexagon_svg(self, i) for i in drawn]
+            shown += len(drawn)
+        # Prefer a later component that fits. Split a pair only if the last
+        # slot would otherwise be empty.
+        if spare is not None and shown < max_hexagons:
+            pictures.append(_hexagon_svg(self, spare))
+            shown += 1
+    more = f" <span style='opacity:.65'>(+{n - shown} more)</span>" if n > shown else ""
+    return HTMLDisplay(f"<div>{_HEXAGON_LEGEND}<div style='display:flex;flex-wrap:wrap;gap:6px'>{''.join(pictures)}</div>{more}</div>",
+                       _overlap_text(self) if overlap else None, pictures[0] if len(pictures) == 1 else None)
+
+
+def _pasture_show_hexagon_pair(self: "Pasture", i: int, j: int, *, bold: Sequence[PasturePair] = ()) -> HTMLDisplay:
+    """The hexagons P.hexagons[i] and P.hexagons[j] drawn with a common edge.
+    They must have a common element.  If they have several, then the first is
+    used.  The edges of the pairs (x, y) in ``bold`` are emphasized."""
+    n = len(self.hexagons)
+    if not (0 <= i < n and 0 <= j < n) or i == j:
+        raise ValueError(f"expected two different indices from 0 to {n - 1}, got {i} and {j}")
+    common = [o for o in self.hexagon_overlaps() if i in o["hexagons"] and j in o["hexagons"]]
+    if not common:
+        raise ValueError(f"The hexagons with indices {i} and {j} have no common element.")
+    svg = _glued_pair(self, i, j, common[0], [(self.normalize(a), self.normalize(b)) for a, b in bold])
+    names = " and ".join(_overlap_name(self, o) for o in common)
+    also = (f"<div style='font-size:90%;opacity:.8'>also in common: "
+            f"{_escape('; '.join(_overlap_name(self, o) for o in common[1:]))}</div>") if len(common) > 1 else ""
+    return HTMLDisplay(f"<div>{_HEXAGON_LEGEND}{svg}{also}</div>",
+                       f"{self.name}: hexagons {i + 1} and {j + 1} have {names} in common", svg)
+
+
+def _pasture_hexagon_incidence_graph(self: "Pasture", max_hexagons: int = 60) -> HTMLDisplay:
+    """A diagram of the hexagons that have elements in common: hexagons on the
+    left, common elements u, 1/u on the right, and a line if the element
+    occurs in the hexagon.  Hexagons without common elements are only
+    mentioned.  At most max_hexagons are shown."""
+    components = _overlap_components(self)
+    connected = [(block, overlaps) for block, overlaps in components if overlaps]
+    single = [block[0] for block, overlaps in components if not overlaps]
+    note = f"<div>No common elements: hexagon{'s' if len(single) > 1 else ''} {_numbers(single, 40)}</div>" if single else ""
+    text = _overlap_text(self)
+    if not connected:
+        return HTMLDisplay(f"<div>{_escape(text)}</div>", text)
+    order = [i for block, _o in connected for i in block]
+    hidden = set(order[max(1, max_hexagons):])
+    components = [(block, overlaps) for block, overlaps in connected if set(block) - hidden]
+    if hidden:
+        note += f"<div>Not shown: {len(hidden)} of the {len(order)} hexagons with common elements</div>"
+    svg = _incidence_svg(self, components, hidden)
+    return HTMLDisplay(f"<div>{svg}<div style='font-size:90%;opacity:.8'>{note}</div></div>", text, svg)
 
 
 Pasture.show_hexagons = _pasture_show_hexagons
-Pasture.hexagon_svg = lambda self, i: HTMLDisplay(_hexagon_svg(self, i))
-CanonicalFoundation.show_hexagons = lambda self, max_hexagons=12: _pasture_show_hexagons(_cf_as_pasture(self), max_hexagons)
-RawFoundation.show_hexagons = lambda self, max_hexagons=12: self.canonical().show_hexagons(max_hexagons)
+Pasture.show_hexagon_pair = _pasture_show_hexagon_pair
+Pasture.hexagon_overlaps = _pasture_hexagon_overlaps
+Pasture.hexagon_incidence_graph = _pasture_hexagon_incidence_graph
+Pasture.hexagon_svg = lambda self, i: HTMLDisplay(_hexagon_svg(self, i), svg=_hexagon_svg(self, i))
+for _name in ("show_hexagons", "show_hexagon_pair", "hexagon_overlaps", "hexagon_incidence_graph"):
+    def _on_pasture(self, *args, _name=_name, **kwargs):
+        return getattr(as_pasture(self), _name)(*args, **kwargs)
+    _on_pasture.__name__ = _name
+    _on_pasture.__doc__ = getattr(Pasture, _name).__doc__
+    setattr(CanonicalFoundation, _name, _on_pasture)
+    setattr(RawFoundation, _name, _on_pasture)
+del _name, _on_pasture
 
 
 # hexagon pictures inside the display cards when small
@@ -9335,10 +10862,8 @@ for _cls, _name, _doc in [
     (RawFoundation, 'cross_ratio_string', 'The same cross-ratio as text.'),
     (RawFoundation, 'describe_variables', 'The generators as cross-ratios of hyperplanes.'),
     (RawFoundation, 'identify', 'See identify().'),
-    (RawFoundation, 'show_hexagons', 'The hexagons, drawn in notebooks.'),
     (RawFoundation, 'variable_expressions', 'The generators as products of cross-ratios, as data.'),
     (CanonicalFoundation, 'identify', 'See identify().'),
-    (CanonicalFoundation, 'show_hexagons', 'The hexagons, drawn in notebooks.'),
 ]:
     getattr(_cls, _name).__doc__ = _doc
 del _cls, _name, _doc

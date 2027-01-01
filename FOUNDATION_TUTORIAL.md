@@ -101,7 +101,10 @@ dyadic partial field D.
 | `fd.is_representable(M, 9)` | is M representable over GF(9)? |
 | `fd.representations(M, 9)` | one matrix for each rescaling class |
 | `fd.is_orientable(M)`, `fd.orientations(M)` | orientability, and one chirotope per reorientation class |
-| `fd.nonrepresentability_certificate(M)` | looks for a cross-ratio obstruction and returns a certificate or `None` |
+| `fd.nonrepresentability_certificate(M)` | looks for a proof that M is not representable over any field, and returns it or `None` |
+| `fd.slim_reflection(M)` | a quotient of the foundation, often smaller, with the same representations over fields |
+| `fd.foundation_action(M)` | how the automorphisms of M act on its representations, orientations and Dressian |
+| `fd.extension_profile(i, 9)` | which representations of a minor over GF(9) extend to M, and in how many ways |
 | `fd.reduced_dressian(M)` | the fan of valuations of M modulo rescaling |
 
 In a notebook, make an object the last line of a cell to see it typeset, with
@@ -316,7 +319,22 @@ F.show_hexagons()
 ```
 
 In the picture, a solid line joins two elements whose sum is 1, and a dashed
-line joins inverses.
+line joins inverses. The label of a vertex can occur more than once. For
+example, the labels for the sign hyperfield are 1, 1, 1, −1, −1, 1 in cyclic order.
+
+Two hexagons can have an element u in common. They then have the whole dashed
+edge between u and 1/u in common, and can be drawn side by side. If more
+hexagons are involved, a diagram gives an overview.
+
+```python
+fd.weak_sign().show_hexagons(overlap=True)     # two hexagons with a common edge
+R = fd.foundation(fd.r9b_matroid())
+R.hexagon_incidence_graph()                    # which hexagons have which elements in common?
+len(R.hexagon_overlaps())                      # -> 12
+```
+
+The pictures number the hexagons from 1. In Python, counting starts from 0, so the
+picture of `P.hexagons[0]` is called hexagon 1.
 
 ### What do the variables mean?
 
@@ -534,12 +552,30 @@ of four distinct hyperplanes in a common pencil, that is, containing a common
 subspace of codimension 2, is never 1.
 
 ```python
-print(fd.nonrepresentability_certificate(fd.vamos_matroid()))
+certificate = fd.nonrepresentability_certificate(fd.vamos_matroid())
+print(certificate)
+certificate.kind                               # -> cross_ratio
+certificate.verify()                           # -> True
 ```
 
-The answer `None` means that no cross-ratio equals 1. This does not prove that
-the matroid is representable. For example, `fd.r9a_matroid()` is not
-representable over any field, but has no certificate of this kind.
+If no cross-ratio equals 1, the program looks for units a and b in the foundation
+with a + b = 1 and a + ab = 1. In a field, this gives b = ab, hence a = 1 and
+b = 0, which is impossible for a unit. (We cannot cancel like this in the
+foundation itself, only after mapping it to a field.) The matroid `r9a_matroid()`
+has a proof of this second kind, but not of the first:
+
+```python
+certificate = fd.nonrepresentability_certificate(fd.r9a_matroid())
+print(certificate)
+certificate.kind                               # -> two_relations
+print(fd.nonrepresentability_certificate(fd.r9a_matroid(), method="cross_ratio"))   # None
+certificate.show_hexagons()                    # the hexagons of the two pairs
+```
+
+`verify()` starts again from the matroid and from the cross-ratios in the
+certificate. The answer `None` means that no proof of either kind was found. It
+does not prove that the matroid is representable. A stronger test uses the
+[slim reflection](#the-slim-reflection).
 
 ---
 
@@ -567,6 +603,29 @@ monomial: `"x + y = 1"`, `"x + y - z = 0"`, `"z^2 - z + 1 = 0"`,
 `"x/(y*z) = 1"`. An expression such as `"x/y*z"` is rejected, because it can be
 read in two ways; write `"(x/y)*z"` or `"x/(y*z)"`. Give the generators distinct
 names, and do not use the names `eps` and `epsilon`, which stand for −1.
+
+You can also describe a pasture by its hexagons. Give one pair of elements with
+sum 1 for each hexagon, or all six labels in cyclic order, starting at an edge
+between two elements with sum 1. If a label occurs in two hexagons, it stands for
+the same element in both.
+
+```python
+G = fd.pasture(name="G", generators=["x"], hexagons=[("x", "x^2")])
+fd.are_isomorphic(G, fd.golden())              # -> True
+
+P = fd.pasture(name="two hexagons", generators=list("abcdefghij"),
+               hexagons=[("a", "b", "c", "d", "e", "f"),
+                         ("a", "g", "h", "i", "j", "f")])
+print(P)                                       # F_1^±(a, b, g) / < a + b - 1, a + g - 1 >
+P.element_to_string(P.generator_images["d"])   # -> -a * b^-1
+P.show_hexagons(overlap=True)
+```
+
+The six labels satisfy a + b = c + d = e + f = 1, bc = de = fa = 1 and
+ace = bdf = −1. So most of them can be expressed by the others, and
+`generator_images` tells how. A picture alone does not determine a pasture, since
+there can be further multiplicative relations between the labels. To check whether
+six elements of a given pasture form a hexagon, use `P.is_hexagon(...)`.
 
 ### Pastures that are already there
 
@@ -601,8 +660,17 @@ fundamental elements (those that occur in some relation a + b = 1), which is
 always the case for foundations of matroids. For other sources there may be
 infinitely many morphisms, and the function says so.
 
-With `find_one=True`, `morphisms` stops at the first morphism, which is much
-faster when there are many.
+If you only want to know how many there are, use `num_morphisms`, which does not
+make a list. If you want just a few, `iter_morphisms` finds one after the other.
+
+```python
+V = fd.as_pasture(fd.vamos_matroid())
+fd.num_morphisms(V, fd.sign())                 # -> 2688
+first = next(fd.iter_morphisms(V, fd.sign()), None)      # None if there are none
+
+free = fd.pasture(name="free", generators=[f"x{i}" for i in range(60)])
+fd.num_morphisms(free, fd.sign()) == 2**60     # -> True
+```
 
 Here is a larger example. The foundation of a direct sum of two copies of U_{2,4}
 is U ⊗ U. Each factor has 6 automorphisms, and we can also exchange the two
@@ -612,6 +680,65 @@ factors, which gives 2 · 6² = 72 automorphisms.
 UU = fd.as_pasture(fd.direct_sum(fd.uniform_matroid(2, 4), fd.uniform_matroid(2, 4)))
 fd.identify(UU).name                           # -> U ⊗ U
 len(fd.automorphisms(UU))                      # -> 72
+```
+
+### Symmetries of a matroid
+
+There are two groups to distinguish. `fd.automorphisms(M)` lists the automorphisms
+of the *foundation* of M. `fd.matroid_automorphism_group(M)` is the group of
+automorphisms of *M itself*, that is, of the permutations of its elements that
+preserve the bases. Such a permutation also permutes the cross-ratios, so it
+induces an automorphism of the foundation. This defines a homomorphism
+Aut(M) → Aut(F(M)), which `foundation_action` examines:
+
+```python
+pappus = fd.pappus_matroid()
+A = fd.foundation_action(pappus)
+A.group_order, A.image_order, A.kernel_order   # -> (108, 36, 3)
+len(fd.automorphisms(pappus))                  # -> 36
+[orbit.size for orbit in A.orbits(7)]          # -> [2, 12]
+```
+
+So every automorphism of the foundation comes from a permutation of the nine
+points, and three permutations act trivially. The last line is about the 14
+representations over GF(7) up to rescaling. If we may also permute the points,
+there are only two. Each orbit has a representative, from which we get a matrix:
+
+```python
+phi = A.orbits(7)[0].representative
+print(fd.representation_from_morphism(pappus, phi))
+```
+
+In general, the homomorphism is neither injective nor surjective. In the following
+matroid of rank 2, two of the four points on a line are doubled. Its foundation is
+the same as that of U_{2,4}, but only two of its six automorphisms come from
+permutations of the elements:
+
+```python
+N = fd.Matroid.from_nonbases([1, 2, 3, 4, 5, 6], [{1, 2}, {3, 4}], rank=2)
+fd.are_isomorphic(N, fd.uniform_matroid(2, 4))     # -> True
+B = fd.foundation_action(N)
+B.group_order, B.image_order, B.kernel_order   # -> (16, 2, 8)
+[orbit.size for orbit in B.orbits(fd.sign())]  # -> [1, 2]
+```
+
+The three orientations of N are the three ways to arrange the points {1, 2},
+{3, 4}, 5 and 6 on a circle. They differ in the point opposite to {1, 2}: this is
+{3, 4} in one of them, and 5 or 6 in the two others, which are interchanged by a
+permutation. For U_{2,4} all three are equivalent.
+
+You can also use a subgroup, by giving generators as dictionaries. On the elliptic
+matroid T_11, whose elements are the residue classes modulo 11, multiplication by
+2 is an automorphism. The rays of the reduced Dressian (see
+[Section 10](#10-reduced-dressians)) form a single orbit:
+
+```python
+T = fd.elliptic_matroid(11)
+double = {x: 2 * x % 11 for x in T.ground}
+C = fd.foundation_action(T, [double])
+C.group_order, C.image_order, C.kernel_order   # -> (10, 5, 2)
+[orbit.size for orbit in C.ray_orbits()]       # -> [5]
+print(fd.induced_automorphism(T, double))      # the automorphism of the foundation
 ```
 
 ---
@@ -667,6 +794,115 @@ The three lifts have different scopes.
 - `grs_lift` is the lift of Definition 2.5 in Baker–Lorscheid, *Lift theorems
   for representations of matroids over pastures*. It applies to all matroids.
 
+### The slim reflection
+
+In a field, a + b = 1 determines b. In a pasture, there can be several units b
+with a + b = 1. They are called the **partners** of a. A pasture is **slim** if every
+unit has at most one partner. If we are only interested in representations over
+fields, we can replace the foundation by a slim quotient. Indeed, if a + b = 1 and
+a + c = 1, then b and c have the same image in every field, so we may identify
+them. The function `slim_reflection` does this for all such b and c, and repeats
+it until there is nothing left to identify.
+
+Take the real affine cube from [Section 5](#5-recognizing-foundations). Its
+foundation has x + x = 1 and y + y = 1. If we divide by x and by y, we get
+(−1) + 1/x = 1 and (−1) + 1/y = 1. So 1/x and 1/y are both partners of −1, and the two
+halves x and y are identified:
+
+```python
+R8 = fd.oxley_R8()
+S, eta = fd.slim_reflection(R8)
+print(S)                                       # F_1^±(x) / < x + x - 1 >
+print(eta)                                     # x -> x, y -> x
+fd.are_isomorphic(S, fd.dyadic())              # -> True
+```
+
+In pictures, the two hexagons become one:
+
+```python
+fd.as_pasture(R8).show_hexagons(overlap=True)
+S.show_hexagons()
+```
+
+Every morphism from the foundation to a field, or to any other slim pasture, is the
+composite of `eta` and a unique morphism from S. So S knows all representations
+over fields:
+
+```python
+[fd.num_morphisms(R8, q) for q in (3, 5, 7, 9)]    # -> [1, 1, 1, 1]
+[fd.num_morphisms(S, q) for q in (3, 5, 7, 9)]     # -> [1, 1, 1, 1]
+```
+
+The sign hyperfield and the weak hyperfield of signs are not slim, and there can be
+morphisms to them which S does not see. For the cube, this happens with the weak
+hyperfield of signs, but not with ordinary orientations:
+
+```python
+[fd.num_morphisms(X, fd.weak_sign()) for X in (R8, S)]     # -> [4, 2]
+[fd.num_morphisms(X, fd.sign()) for X in (R8, S)]  # -> [1, 1]
+```
+
+The matroid L_8 is an example in which orientations get lost. Only 16 of its 52
+reorientation classes come from the slim reflection:
+
+```python
+L8 = fd.oxley_L8()
+S, eta = fd.slim_reflection(L8)
+[fd.num_morphisms(X, fd.sign()) for X in (L8, S)]  # -> [52, 16]
+[fd.num_morphisms(X, 7) for X in (L8, S)]      # -> [16, 16]
+fd.are_isomorphic(S, fd.blz("FHydra4"))        # -> True
+```
+
+Names keep their meaning. For example, x_8 is a generator of the foundation, but not of
+S. In S, this name stands for its image:
+
+```python
+S.element_to_string(S.element("x_8"))          # -> x_1 * x_4
+```
+
+`slim_reflection_trace` keeps the intermediate steps. Its result can also find the
+unique morphism from S for a given one:
+
+```python
+r = fd.slim_reflection_trace(fd.elliptic_matroid(9))
+P, S = r.eta.source, r.target
+P.free_rank, S.free_rank                       # -> (4, 3)
+len(P.hexagons), len(S.hexagons)               # -> (7, 4)
+f = fd.morphisms(P, 5)[0]
+g = r.factor(f)
+g.compose(r.eta) == f                          # -> True
+```
+
+If 1 has a partner u in one of the quotients, then there are no morphisms to fields,
+since 1 + u = 1 would force u = 0. This gives another proof that `r9a_matroid()` is not
+representable over any field:
+
+```python
+r = fd.slim_reflection_trace(fd.r9a_matroid())
+print(r.describe())
+len(r.rounds), r.obstruction_stage             # -> (3, 1)
+```
+
+The obstruction appears after the first round. (Stage 0 is the foundation itself.)
+This criterion covers both kinds of certificates in
+[Section 6](#6-representations-and-orientations), and more. For example, there is no
+field to which F_3 ⊗ GF(5) has a morphism, since its characteristic would be both 3 and
+5. Neither kind of certificate exists for this pasture, but the slim reflection shows
+the obstruction:
+
+```python
+T = fd.tensor_product(fd.f3(), fd.gf(5))
+fd.slim_reflection_trace(T).obstruction_stage  # -> 1
+```
+
+If there is no obstruction, then `obstruction_stage` is `None`. This does not prove that
+there is a morphism to a field. It means exactly that there is a morphism to some
+pasture in which a + b = 1 determines b, even if b is allowed to be 0. (This property is
+called *uniqueness of ternary completion*, and `is_utc` tests it.) Indeed, in this case
+the slim reflection itself is such a pasture.
+Conversely, a morphism to such a pasture factors through the slim reflection and all
+quotients before it, and 1 + u = 1 with a unit u would contradict 1 + 0 = 1.
+
 ### The universal ring
 
 Morphisms from a pasture to a field are the same as homomorphisms from its
@@ -693,6 +929,43 @@ phi.is_pasture_morphism()                      # -> True
 psi = fd.morphisms(phi.target, 5)[0]
 restricted = psi.compose(phi)                  # first phi, then psi
 ```
+
+### Which representations of a minor extend?
+
+Conversely, given a representation of the minor N, does it come from M, and in how
+many ways? `extension_profile` answers this for all representations over a pasture
+at once. As always, they are counted up to rescaling. Let us delete a point of the
+Pappus configuration:
+
+```python
+pappus = fd.pappus_matroid()
+i = fd.minor_hom(pappus, delete={0})
+p = fd.extension_profile(i, 7)
+print(p)                     # Of 17 minor classes over GF(7), 14 extend uniquely and 3 have no extension.
+p.histogram                                    # -> {0: 3, 1: 14}
+p.is_injective, p.is_surjective                # -> (True, False)
+```
+
+The missing point should lie on three lines, each through two of the other
+points. By Pappus's theorem, these lines always meet in a point. For three of the
+17 classes, however, this point also lies on another line through two of the
+points, and so we get a different matroid. Here is one of these classes, as a
+matrix:
+
+```python
+phi = p.missing_example()
+print(fd.representation_from_morphism(i.minor, phi))
+```
+
+To extend a single representation, use `iter_extensions`:
+
+```python
+phi = next(phi for phi, n in p.items() if n > 0)
+psi = next(fd.iter_extensions(i, phi))
+print(fd.representation_from_morphism(pappus, psi))
+```
+
+### A second way to compute foundations
 
 There is also a second, independent way to compute foundations, from the
 lattice of flats (Baker–Lorscheid–Zhang, Theorem 5.9). It is slower, and mainly
@@ -818,7 +1091,11 @@ the installed package.
 7. Find a gain graph with gains in ℤ/3 whose frame matroid is representable
    over GF(4) and GF(7) but not over any GF(q) with q ≡ 2 mod 3. What is its
    foundation?
-8. For primes p ≥ 11, compare the number of rays of the reduced Dressian of the
+8. Delete a point of U_{3,6}. Every representation of U_{3,5} over GF(7) has exactly
+   7 extensions. Check this with `extension_profile`, and explain the number by
+   counting the points of the projective plane that lie on no line through two of
+   five given points.
+9. For primes p ≥ 11, compare the number of rays of the reduced Dressian of the
    elliptic matroid T_p for several p, and guess the pattern.
 
 ---
@@ -854,6 +1131,7 @@ foundations), and f and g are morphisms.
 | `morphisms(P, Q, FindIso => true)` | `fd.isomorphisms(P, Q)` |
 | `areIsomorphic(P, Q)` | `fd.are_isomorphic(P, Q)` |
 | `representations(M, GF 7)` | `fd.representations(M, 7)` |
+| `getIsos(M, M)` | `list(fd.matroid_automorphism_group(M).elements())` |
 | `inducedMapFromMinor(M, 4, "delete")` | `fd.minor_hom(M, delete={4})` |
 | `f * g` | `f.compose(g)` |
 | `fiberCoproduct(f, g)` | `fd.fiber_coproduct(f, g)` |
@@ -863,5 +1141,6 @@ One difference to keep in mind: when you delete or contract elements here, the
 others keep their names. In Macaulay2 they are renumbered starting from 0.
 
 There are no counterparts yet to `allMatroids`, `extensions`,
-`fundamentalDiagram` and `isoTypes`. Section 6 shows how to compute extensions
-by hand.
+`fundamentalDiagram` and `isoTypes`. Section 6 shows how to add a point to a
+matroid by hand. (The function `iter_extensions` is something else: it extends
+representations from a minor to the whole matroid.)

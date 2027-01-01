@@ -27,7 +27,7 @@ To run the tests on your own computer: `python3 tests/run_all.py`.
 | `content/intro.ipynb` | tells people who follow an old link where the blank notebook is |
 | `tour/` | makes the page [A quick tour](https://mbaker386.github.io/foundations/tour/); the examples are in `make_tour.py`, the design in `template.html` |
 | `notebooks/foundations_colab.ipynb` | the blank notebook for Colab |
-| `tests/` | the tests, and the Macaulay2 data they are compared with |
+| `tests/` | the tests, and the Macaulay2 data they are compared with; new test files have to be listed in `run_all.py` |
 | `.github/workflows/deploy.yml` | instructions for GitHub: test, build, publish |
 | `requirements.txt` | versions of the tools that build the website |
 | `pyproject.toml` | makes `pip install` work |
